@@ -559,7 +559,18 @@ export function AdminPage() {
               {overview.identities.map((idRow) => (
                 <tr key={idRow.id}>
                   <td className="py-2.5 pr-3 font-mono text-ink-faint">#{idRow.id}</td>
-                  <td className="py-2.5 pr-3 font-semibold text-ink">{idRow.nickname}</td>
+                  <td className="py-2.5 pr-3 font-semibold text-ink">
+                    {idRow.nickname}
+                    <span
+                      className={`ml-1.5 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                        idRow.qq_bound
+                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-surface-soft text-ink-faint'
+                      }`}
+                    >
+                      {idRow.qq_bound ? '已绑群' : '未绑群'}
+                    </span>
+                  </td>
                   <td className="py-2.5 pr-3 font-mono text-ink-muted">
                     {idRow.public_sigil_32.slice(0, 16)}…
                   </td>

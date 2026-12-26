@@ -108,14 +108,14 @@ app.post('/auth/bind-code', async (c) => {
   const { phase, rules } = await getContestState(c.env.DB);
   const derived = await deriveCredentials(parsedSecret.canonical, getContestSalt(c.env));
 
-  // 如果该 auth_hash 已经绑定，直接告知前端进入已认证状态
+  // 如果该 auth_hash 已绑定 QQ 群身份，直接返回已绑定状态
   const existing = await c.env.DB.prepare(
     'SELECT id, openid_hash, auth_hash, public_sigil_32, sigil_vocab_ver, nickname, role, created_at FROM identities WHERE auth_hash = ?',
   )
     .bind(derived.authHash)
     .first<IdentityRow>();
 
-  if (existing) {
+  if (existing && existing.openid_hash) {
     return c.json({
       already_bound: true,
       identity: toPublicIdentity(existing),
@@ -211,6 +211,63 @@ app.get('/auth/bind-status', async (c) => {
   });
 });
 
+app.post('/auth/preview', async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const secret = typeof body?.secret === 'string' ? body.secret : '';
+  const parsed = parsePatternSecretInput(secret);
+  if (!parsed.ok) {
+    return c.json({ error: parsed.error }, 400);
+  }
+  const derived = await deriveCredentials(parsed.canonical, getContestSalt(c.env));
+  const row = await c.env.DB.prepare(
+    'SELECT id, openid_hash, auth_hash, public_sigil_32, sigil_vocab_ver, nickname, role, created_at FROM identities WHERE auth_hash = ?',
+  )
+    .bind(derived.authHash)
+    .first<IdentityRow>();
+
+  if (!row) {
+    return c.json({
+      exists: false,
+      public_sigil_32: derived.publicSigil32,
+      vocab_version: VOCAB_VERSION,
+    });
+  }
+
+  const [myEntryRow, reviewCnt] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT e.*, i.nickname AS author_nickname, i.role AS author_role, i.public_sigil_32
+       FROM entries e JOIN identities i ON i.id = e.identity_id
+       WHERE e.identity_id = ?`,
+    )
+      .bind(row.id)
+      .first<EntryJoinRow>(),
+    c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM scores WHERE identity_id = ?')
+      .bind(row.id)
+      .first<{ cnt: number }>(),
+  ]);
+
+  return c.json({
+    exists: true,
+    public_sigil_32: row.public_sigil_32,
+    vocab_version: row.sigil_vocab_ver,
+    identity: toPublicIdentity(row),
+    reviews_given: reviewCnt?.cnt ?? 0,
+    entry: myEntryRow
+      ? {
+          id: myEntryRow.id,
+          title: myEntryRow.title,
+          summary: myEntryRow.summary,
+          doc_markdown: myEntryRow.doc_markdown,
+          env_manifest: safeParseEnvManifest(myEntryRow.env_manifest),
+          review_status: myEntryRow.review_status,
+          review_note: myEntryRow.review_note,
+          created_at: myEntryRow.created_at,
+          updated_at: myEntryRow.updated_at,
+        }
+      : null,
+  });
+});
+
 app.post('/auth/unlock', async (c) => {
   const body = await c.req.json().catch(() => null);
   const secret = typeof body?.secret === 'string' ? body.secret : '';
@@ -258,6 +315,7 @@ app.post('/auth/unlock', async (c) => {
 
 const SubmitEntrySchema = z.object({
   secret: z.string().min(1),
+  nickname: z.string().trim().max(48, '昵称不超过 48 字').optional().default(''),
   title: z.string().trim().min(2, '作品标题至少 2 个字').max(100, '作品标题不超过 100 字'),
   summary: z.string().trim().max(260, '一句话简介不超过 260 字').optional().default(''),
   doc_markdown: z
@@ -274,7 +332,7 @@ app.put('/entries/mine', async (c) => {
   if (phase !== 'SUBMISSION') {
     const msg =
       phase === 'PREP'
-        ? '赛事尚处于筹备期，投稿通道将在开赛后开放（您可先完成凭证绑定并本地预览）'
+        ? '当前为筹备期，开赛进入投稿期后即可提交作品'
         : '当前已过截稿时间，作品已锁定禁止修改';
     return c.json({ error: msg }, 403);
   }
@@ -293,24 +351,55 @@ app.put('/entries/mine', async (c) => {
   );
   if (!ts.ok) return c.json({ error: ts.error }, 403);
 
-  const auth = await authenticateSecret(c.env, parsed.data.secret);
-  if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+  const parsedSecret = parsePatternSecretInput(parsed.data.secret);
+  if (!parsedSecret.ok) return c.json({ error: parsedSecret.error }, 400);
+
+  const derived = await deriveCredentials(parsedSecret.canonical, getContestSalt(c.env));
+  let identityRow = await c.env.DB.prepare(
+    'SELECT id, openid_hash, auth_hash, public_sigil_32, sigil_vocab_ver, nickname, role, created_at FROM identities WHERE auth_hash = ?',
+  )
+    .bind(derived.authHash)
+    .first<IdentityRow>();
+
+  const inputNick = parsed.data.nickname.trim();
+  if (!identityRow) {
+    // 投稿免绑定 QQ：首次提交时自动创建未绑群的选手身份
+    const nick = inputNick || `咒术师-${derived.publicSigil32.slice(0, 6).toUpperCase()}`;
+    const insertRes = await c.env.DB.prepare(
+      `INSERT INTO identities (openid_hash, auth_hash, public_sigil_32, sigil_vocab_ver, nickname, role)
+       VALUES (NULL, ?, ?, ?, ?, 'contestant')`,
+    )
+      .bind(derived.authHash, derived.publicSigil32, VOCAB_VERSION, nick)
+      .run();
+    identityRow = await c.env.DB.prepare(
+      'SELECT id, openid_hash, auth_hash, public_sigil_32, sigil_vocab_ver, nickname, role, created_at FROM identities WHERE id = ?',
+    )
+      .bind(Number(insertRes.meta.last_row_id))
+      .first<IdentityRow>();
+  } else if (inputNick && !identityRow.openid_hash && inputNick !== identityRow.nickname) {
+    await c.env.DB.prepare('UPDATE identities SET nickname = ? WHERE id = ?')
+      .bind(inputNick, identityRow.id)
+      .run();
+    identityRow = { ...identityRow, nickname: inputNick };
+  }
+
+  if (!identityRow) {
+    return c.json({ error: '创建参赛身份失败，请重试' }, 500);
+  }
 
   const { title, summary, doc_markdown, env_manifest } = parsed.data;
   const manifestJson = JSON.stringify(env_manifest);
-  // 纯原版作品默认通过，含附属作品进入待核验队列等待人工核验发布时间线
   const nextReviewStatus: ReviewStatus = env_manifest.is_vanilla ? 'approved' : 'pending';
   const nowIso = new Date().toISOString();
 
   const existing = await c.env.DB.prepare(
     'SELECT id, review_status, env_manifest FROM entries WHERE identity_id = ?',
   )
-    .bind(auth.identity.id)
+    .bind(identityRow.id)
     .first<{ id: number; review_status: ReviewStatus; env_manifest: string }>();
 
   let entryId: number;
   if (existing) {
-    // 若修改了含附属清单，则重置为 pending 以便重新核验；纯原版直接 approved
     const finalStatus: ReviewStatus =
       env_manifest.is_vanilla
         ? 'approved'
@@ -332,7 +421,7 @@ app.put('/entries/mine', async (c) => {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
-        auth.identity.id,
+        identityRow.id,
         title,
         summary,
         doc_markdown,
@@ -345,13 +434,13 @@ app.put('/entries/mine', async (c) => {
     entryId = Number(res.meta.last_row_id);
   }
 
-  // 普通群友提交有效作品后自动升级为选手；特邀评委保留评委角色
-  let newRole: UserRole = auth.identity.role;
-  if (auth.identity.role === 'member') {
+  let newRole: UserRole = identityRow.role;
+  if (identityRow.role === 'member') {
     await c.env.DB.prepare(`UPDATE identities SET role = 'contestant' WHERE id = ?`)
-      .bind(auth.identity.id)
+      .bind(identityRow.id)
       .run();
     newRole = 'contestant';
+    identityRow = { ...identityRow, role: 'contestant' };
   }
 
   const saved = await c.env.DB.prepare(
@@ -373,6 +462,7 @@ app.put('/entries/mine', async (c) => {
   return c.json({
     ok: true,
     role: newRole,
+    identity: toPublicIdentity(identityRow),
     entry: saved
       ? {
           ...saved,
@@ -596,6 +686,17 @@ app.post('/entries/:id/score', async (c) => {
   const auth = await authenticateSecret(c.env, parsed.data.secret);
   if (!auth.ok) return c.json({ error: auth.error }, auth.status);
 
+  // 仅评分要求已完成 QQ 群绑定
+  if (!auth.identity.openid_hash) {
+    return c.json(
+      {
+        error: '参与评议打分需要先绑定 QQ 群身份',
+        require_qq_bind: true,
+      },
+      403,
+    );
+  }
+
   const entry = await c.env.DB.prepare(
     'SELECT id, review_status FROM entries WHERE id = ?',
   )
@@ -802,15 +903,15 @@ app.post('/bot/bind', async (c) => {
   const safeNick =
     parsed.data.nickname.trim() || `咒术师-${openidHash.slice(0, 6).toUpperCase()}`;
 
-  // 检查该 auth_hash 是否已被他人占用
+  // 检查该 auth_hash 是否已存在（可能是先免绑投稿的选手，或已被他人绑定）
   const existingByAuth = await c.env.DB.prepare(
-    'SELECT id, openid_hash FROM identities WHERE auth_hash = ?',
+    'SELECT id, openid_hash, auth_hash, public_sigil_32, sigil_vocab_ver, nickname, role, created_at FROM identities WHERE auth_hash = ?',
   )
     .bind(bindRow.auth_hash)
-    .first<{ id: number; openid_hash: string }>();
+    .first<IdentityRow>();
 
-  if (existingByAuth && existingByAuth.openid_hash !== openidHash) {
-    return c.json({ error: '该图案私钥已被其他成员绑定，请更换图案序列' }, 409);
+  if (existingByAuth && existingByAuth.openid_hash && existingByAuth.openid_hash !== openidHash) {
+    return c.json({ error: '该图案密钥已被其他成员绑定，请更换图案序列' }, 409);
   }
 
   const existingByOpenId = await c.env.DB.prepare(
@@ -822,7 +923,29 @@ app.post('/bot/bind', async (c) => {
   let rebound = false;
   let finalIdentity: IdentityRow | null = null;
 
-  if (existingByOpenId) {
+  if (existingByAuth && !existingByAuth.openid_hash) {
+    // 场景：选手先前免绑提交过作品，现在补绑 QQ 群身份以参与评议
+    if (existingByOpenId) {
+      return c.json(
+        {
+          error: '该 QQ 账号已绑定了另一组图案密钥，请使用原凭证登录或联系管理员处理。',
+        },
+        409,
+      );
+    }
+    const nextRole: UserRole = isPresetJudge ? 'judge' : existingByAuth.role;
+    const nextNick = existingByAuth.nickname || safeNick;
+    await c.env.DB.prepare(
+      'UPDATE identities SET openid_hash = ?, nickname = ?, role = ? WHERE id = ?',
+    )
+      .bind(openidHash, nextNick, nextRole, existingByAuth.id)
+      .run();
+    finalIdentity = await c.env.DB.prepare(
+      'SELECT id, openid_hash, auth_hash, public_sigil_32, sigil_vocab_ver, nickname, role, created_at FROM identities WHERE id = ?',
+    )
+      .bind(existingByAuth.id)
+      .first<IdentityRow>();
+  } else if (existingByOpenId) {
     const canRebind =
       rules.allow_rebind_before_deadline &&
       (phase === 'PREP' || phase === 'SUBMISSION');
@@ -830,7 +953,7 @@ app.post('/bot/bind', async (c) => {
       return c.json(
         {
           error:
-            '该 QQ 账号已绑定过凭证。根据赛事规则一人仅限一凭证，丢失私钥无法找回或重复绑定。',
+            '该 QQ 账号已绑定过凭证。根据赛事规则一人仅限一凭证，丢失密钥无法找回或重复绑定。',
         },
         409,
       );
@@ -1021,11 +1144,11 @@ app.get('/admin/overview', async (c) => {
   const [{ results: identities }, { results: entries }, { results: scoreRows }] =
     await Promise.all([
       c.env.DB.prepare(
-        `SELECT i.id, i.nickname, i.role, i.public_sigil_32, i.sigil_vocab_ver, i.created_at,
+        `SELECT i.id, i.nickname, i.role, (i.openid_hash IS NOT NULL) AS qq_bound, i.public_sigil_32, i.sigil_vocab_ver, i.created_at,
                 (SELECT COUNT(*) FROM scores s WHERE s.identity_id = i.id) AS reviews_given
          FROM identities i ORDER BY i.id DESC`,
       ).all<
-        Omit<IdentityRow, 'openid_hash' | 'auth_hash'> & { reviews_given: number }
+        Omit<IdentityRow, 'openid_hash' | 'auth_hash'> & { qq_bound: number; reviews_given: number }
       >(),
       c.env.DB.prepare(
         `SELECT e.*, i.nickname AS author_nickname, i.role AS author_role, i.public_sigil_32,
@@ -1049,7 +1172,7 @@ app.get('/admin/overview', async (c) => {
   return c.json({
     phase,
     rules,
-    identities: identities || [],
+    identities: (identities || []).map((x) => ({ ...x, qq_bound: Boolean(x.qq_bound) })),
     entries: entryList.map((e) => ({
       id: e.id,
       identity_id: e.identity_id,

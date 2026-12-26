@@ -274,4 +274,80 @@ describe('Hexathon full 4-phase API lifecycle', () => {
     expect(exp.json.count).toBe(1);
     expect(exp.json.files[0].content).toContain('hexathon_rank: 1');
   });
+
+  it('allows bind-free submission, blocks unbound scoring, and attaches QQ bind later', async () => {
+    const env = createEnv();
+    const UNBOUND_SECRET = 'waaw|wqaqw|qaq|qaa|eaa|daa|aww|dww';
+
+    // 切到投稿期
+    await callApi(
+      env,
+      'PATCH',
+      '/api/admin/config',
+      { phase: 'SUBMISSION' },
+      { 'X-Admin-Secret': 'admin-secret-456' },
+    );
+
+    // 1. 无需绑群，直接用图案密钥投稿
+    const sub = await callApi(env, 'PUT', '/api/entries/mine', {
+      secret: UNBOUND_SECRET,
+      nickname: '免绑投稿选手',
+      title: '无绑直投法术',
+      summary: '无需绑定 QQ 群即可直接投稿',
+      doc_markdown: '这是一段超过二十个字的完整参赛讲解文档，用来验证免绑投稿流程。',
+      env_manifest: { is_vanilla: true, mc_version: '1.20.1', loader: 'Fabric', addons: [] },
+    });
+    expect(sub.status).toBe(200);
+    expect(sub.json.identity.qq_bound).toBe(false);
+    expect(sub.json.identity.role).toBe('contestant');
+    const entryId = sub.json.entry.id;
+
+    // 2. 切到评议期：未绑群时打分必须被拒绝（403）
+    await callApi(
+      env,
+      'PATCH',
+      '/api/admin/config',
+      { phase: 'VOTING' },
+      { 'X-Admin-Secret': 'admin-secret-456' },
+    );
+    const blockedScore = await callApi(env, 'POST', `/api/entries/${entryId}/score`, {
+      secret: UNBOUND_SECRET,
+      design_score: 9,
+      doc_score: 9,
+      comment: '未绑群尝试打分',
+    });
+    expect(blockedScore.status).toBe(403);
+    expect(blockedScore.json.require_qq_bind).toBe(true);
+
+    // 3. 用同一把图案密钥补绑 QQ 群身份后即可打分，并保留原选手身份与作品
+    const codeRes = await callApi(env, 'POST', '/api/auth/bind-code', {
+      secret: UNBOUND_SECRET,
+    });
+    expect(codeRes.status).toBe(200);
+    expect(codeRes.json.already_bound).toBe(false);
+
+    const botBind = await callApi(
+      env,
+      'POST',
+      '/api/bot/bind',
+      {
+        code: codeRes.json.code,
+        group_openid: 'GROUP_MAIN',
+        user_openid: 'USER_LATE_BIND',
+        nickname: '群昵称',
+      },
+      { 'X-Bot-Secret': 'bot-secret-123' },
+    );
+    expect(botBind.status).toBe(200);
+    expect(botBind.json.identity.qq_bound).toBe(true);
+    expect(botBind.json.identity.role).toBe('contestant');
+
+    const okScore = await callApi(env, 'POST', `/api/entries/${entryId}/score`, {
+      secret: UNBOUND_SECRET,
+      design_score: 9,
+      doc_score: 9,
+      comment: '补绑 QQ 后成功打分',
+    });
+    expect(okScore.status).toBe(200);
+  });
 });

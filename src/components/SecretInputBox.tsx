@@ -417,16 +417,13 @@ export function SecretInputBox({
                   >
                     <X className="h-2.5 w-2.5" />
                   </button>
-                  <div className="flex h-10 w-full items-center justify-center [&>svg]:max-h-full [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:w-auto">
+                  <div className="flex h-12 w-full items-center justify-center [&>svg]:max-h-full [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:w-auto">
                     {g.valid ? (
                       <div dangerouslySetInnerHTML={{ __html: g.svg }} />
                     ) : (
                       <span className="text-[10px] text-rose-200">无效</span>
                     )}
                   </div>
-                  <span className="mt-0.5 w-full truncate text-center font-mono text-[10px] text-slate-300">
-                    {g.sig}
-                  </span>
                 </div>
               ))}
             </div>

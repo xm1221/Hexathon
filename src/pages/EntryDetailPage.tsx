@@ -4,8 +4,10 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Copy,
   ExternalLink,
   EyeOff,
+  KeyRound,
   Loader2,
   MessageSquare,
   Send,
@@ -20,7 +22,12 @@ import {
   type PublicEntryDetail,
   type UserRole,
 } from '../shared/types';
-import { fetchEntryDetail, submitEntryScore } from '../lib/api';
+import {
+  fetchEntryDetail,
+  pollBindStatus,
+  requestBindCode,
+  submitEntryScore,
+} from '../lib/api';
 import { useSession } from '../lib/session';
 import { SigilMatrix } from '../components/SigilMatrix';
 import { HexMarkdownPreview } from '../components/HexMarkdownPreview';
@@ -32,7 +39,7 @@ const ROLES_ORDER: readonly UserRole[] = ['judge', 'contestant', 'member'];
 export function EntryDetailPage() {
   const { id } = useParams();
   const entryId = Number(id);
-  const { config, secret, identity, unlock, setReviewsGiven } = useSession();
+  const { config, secret, identity, unlock, setBoundSession, setReviewsGiven } = useSession();
 
   const [phase, setPhase] = useState<ContestPhase>(config?.phase ?? 'PREP');
   const [entry, setEntry] = useState<PublicEntryDetail | null>(null);
@@ -40,9 +47,18 @@ export function EntryDetailPage() {
   const [error, setError] = useState('');
 
   const [unlockOpen, setUnlockOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'bind'>('login');
   const [inlineSecret, setInlineSecret] = useState('');
   const [unlockErr, setUnlockErr] = useState('');
   const [unlockBusy, setUnlockBusy] = useState(false);
+  const [bindToken, setBindToken] = useState('');
+  const [bindReset, setBindReset] = useState(0);
+  const [pendingBind, setPendingBind] = useState<{
+    code: string;
+    bind_command: string;
+    secret: string;
+  } | null>(null);
+  const [copiedCmd, setCopiedCmd] = useState(false);
 
   const [designScore, setDesignScore] = useState(8);
   const [docScore, setDocScore] = useState(8);
@@ -80,6 +96,60 @@ export function EntryDetailPage() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entryId, secret]);
+
+  useEffect(() => {
+    if (!pendingBind) return;
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await pollBindStatus(pendingBind.code);
+        if (!alive) return;
+        if (res.status === 'completed' && res.identity) {
+          setBoundSession(pendingBind.secret, res.identity);
+          setPendingBind(null);
+          setUnlockOpen(false);
+          unlock(pendingBind.secret).catch(() => {});
+        } else if (res.status === 'expired') {
+          setPendingBind(null);
+          setUnlockErr('绑定码已过期，请重新获取。');
+        }
+      } catch {
+        // ignore transient error
+      }
+    };
+    const timer = setInterval(poll, 2500);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [pendingBind, setBoundSession, unlock]);
+
+  const handleRequestVoteBind = async (targetSecret: string) => {
+    setUnlockErr('');
+    setUnlockBusy(true);
+    try {
+      const res = await requestBindCode({
+        secret: targetSecret,
+        turnstile_token: bindToken || undefined,
+      });
+      setBindReset((n) => n + 1);
+      if (res.already_bound) {
+        await unlock(targetSecret);
+        setUnlockOpen(false);
+      } else {
+        setPendingBind({
+          code: res.code,
+          bind_command: res.bind_command,
+          secret: targetSecret,
+        });
+      }
+    } catch (e) {
+      setUnlockErr(e instanceof Error ? e.message : '获取绑定码失败');
+      setBindReset((n) => n + 1);
+    } finally {
+      setUnlockBusy(false);
+    }
+  };
 
   const handleInlineUnlock = async (overrideSecret?: string) => {
     setUnlockErr('');
@@ -301,39 +371,162 @@ export function EntryDetailPage() {
           {!identity ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
-                <span>
-                  登录后即可打分（还未绑定请先到{' '}
-                  <Link to="/submit" className="text-brand font-medium hover:underline">投稿页</Link> 绑定）。
-                </span>
+                <span>评议打分需要完成 QQ 群绑定。</span>
                 <button
                   type="button"
                   onClick={() => setUnlockOpen((v) => !v)}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-hover"
                 >
-                  <Unlock className="h-3.5 w-3.5" /> {unlockOpen ? '收起' : '使用凭证登录'}
+                  <Unlock className="h-3.5 w-3.5" /> {unlockOpen ? '收起' : '登录 / 绑定评议'}
                 </button>
               </div>
 
               {unlockOpen && (
                 <div className="space-y-3 pt-3 border-t border-border">
+                  <div className="inline-flex rounded-xl border border-border bg-surface-soft p-1 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('login');
+                        setPendingBind(null);
+                        setUnlockErr('');
+                      }}
+                      className={`rounded-lg px-3 py-1.5 font-semibold ${
+                        authMode === 'login' ? 'bg-surface-elevated text-brand shadow-xs' : 'text-ink-muted'
+                      }`}
+                    >
+                      已有凭证登录
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('bind');
+                        setPendingBind(null);
+                        setUnlockErr('');
+                      }}
+                      className={`rounded-lg px-3 py-1.5 font-semibold ${
+                        authMode === 'bind' ? 'bg-surface-elevated text-brand shadow-xs' : 'text-ink-muted'
+                      }`}
+                    >
+                      新绑 QQ 群参与评议
+                    </button>
+                  </div>
+
                   <SecretInputBox
+                    key={authMode}
                     value={inlineSecret}
                     onChange={setInlineSecret}
-                    defaultMode="png"
-                    allowGenerate={false}
-                    onPngLoaded={(meta) => void handleInlineUnlock(meta.secret)}
+                    defaultMode={authMode === 'login' ? 'png' : 'draw'}
+                    allowGenerate={authMode === 'bind'}
+                    onPngLoaded={(meta) => {
+                      if (authMode === 'login') void handleInlineUnlock(meta.secret);
+                    }}
                   />
+
+                  {pendingBind && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border bg-brand-soft/60 p-3.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> 在主群发送：
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <code className="rounded-lg border border-brand-border bg-surface-elevated px-3 py-1 font-mono text-sm font-bold text-brand">
+                          {pendingBind.bind_command}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(pendingBind.bind_command);
+                            setCopiedCmd(true);
+                            setTimeout(() => setCopiedCmd(false), 1500);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 text-xs font-semibold text-white"
+                        >
+                          <Copy className="h-3 w-3" /> {copiedCmd ? '已复制' : '复制'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {unlockErr && <p className="text-xs text-rose-500">{unlockErr}</p>}
-                  <button
-                    type="button"
-                    disabled={unlockBusy || !inlineSecret.trim()}
-                    onClick={() => void handleInlineUnlock()}
-                    className="rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white disabled:opacity-45"
-                  >
-                    {unlockBusy ? '登录中…' : '登录'}
-                  </button>
+
+                  {authMode === 'login' ? (
+                    <button
+                      type="button"
+                      disabled={unlockBusy || !inlineSecret.trim()}
+                      onClick={() => void handleInlineUnlock()}
+                      className="rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white disabled:opacity-45"
+                    >
+                      {unlockBusy ? '登录中…' : '登录'}
+                    </button>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <TurnstileWidget
+                        siteKey={config?.turnstile_site_key || ''}
+                        onToken={setBindToken}
+                        resetSignal={bindReset}
+                      />
+                      <button
+                        type="button"
+                        disabled={unlockBusy || !inlineSecret.trim()}
+                        onClick={() => void handleRequestVoteBind(inlineSecret)}
+                        className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white disabled:opacity-45"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" /> 获取 QQ 群绑定码
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
+            </div>
+          ) : !identity.qq_bound ? (
+            <div className="space-y-3 rounded-xl border border-brand-border bg-brand-soft/50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-ink">
+                  当前凭证尚未绑定 QQ 群（投稿免绑，评议打分需绑定一次）。
+                </p>
+                {!pendingBind && (
+                  <button
+                    type="button"
+                    disabled={unlockBusy}
+                    onClick={() => void handleRequestVoteBind(secret)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-45"
+                  >
+                    {unlockBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
+                    获取绑定码
+                  </button>
+                )}
+              </div>
+              {!pendingBind && (
+                <TurnstileWidget
+                  siteKey={config?.turnstile_site_key || ''}
+                  onToken={setBindToken}
+                  resetSignal={bindReset}
+                />
+              )}
+              {pendingBind && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-brand-border/50">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> 在咒法学主群发送指令，绑定后自动解锁打分：
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <code className="rounded-lg border border-brand-border bg-surface-elevated px-3 py-1 font-mono text-sm font-bold text-brand">
+                      {pendingBind.bind_command}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(pendingBind.bind_command);
+                        setCopiedCmd(true);
+                        setTimeout(() => setCopiedCmd(false), 1500);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1 text-xs font-semibold text-white"
+                    >
+                      <Copy className="h-3 w-3" /> {copiedCmd ? '已复制' : '复制'}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {unlockErr && <p className="text-xs text-rose-500">{unlockErr}</p>}
             </div>
           ) : (
             <form onSubmit={handleSubmitScore} className="space-y-4">

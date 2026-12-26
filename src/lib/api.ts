@@ -86,6 +86,23 @@ export interface MyEntryPayload {
   updated_at: string;
 }
 
+export function previewPatternSecret(secret: string): Promise<
+  | { exists: false; public_sigil_32: string; vocab_version: string }
+  | {
+      exists: true;
+      public_sigil_32: string;
+      vocab_version: string;
+      identity: PublicIdentity;
+      reviews_given: number;
+      entry: MyEntryPayload | null;
+    }
+> {
+  return requestJson('/api/auth/preview', {
+    method: 'POST',
+    body: JSON.stringify({ secret }),
+  });
+}
+
 export function unlockWithSecret(secret: string): Promise<{
   identity: PublicIdentity;
   reviews_given: number;
@@ -99,12 +116,13 @@ export function unlockWithSecret(secret: string): Promise<{
 
 export function saveMyEntry(payload: {
   secret: string;
+  nickname?: string;
   title: string;
   summary: string;
   doc_markdown: string;
   env_manifest: EnvManifest;
   turnstile_token?: string;
-}): Promise<{ ok: true; role: UserRole; entry: MyEntryPayload }> {
+}): Promise<{ ok: true; role: UserRole; identity: PublicIdentity; entry: MyEntryPayload }> {
   return requestJson('/api/entries/mine', {
     method: 'PUT',
     body: JSON.stringify(payload),

@@ -325,22 +325,15 @@ export async function generateCredentialCardPng(
     ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText(String(i + 1).padStart(2, '0'), cx + 11, cy + 20);
 
-    drawPatternInBox(ctx, sig, vocab?.startDir ?? 1, cx + 8, cy + 12, cellW - 16, cellH - 34, {
+    drawPatternInBox(ctx, sig, vocab?.startDir ?? 1, cx + 8, cy + 16, cellW - 16, cellH - 24, {
       tail: [96, 217, 250],
       head: [235, 128, 245],
       strokeScale: 1.05,
       showStart: true,
     });
-
-    // 底部角序列标签
-    ctx.fillStyle = '#a6aec8';
-    ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
-    const label = sig.length > 14 ? `${sig.slice(0, 13)}…` : sig;
-    const tw = ctx.measureText(label).width;
-    ctx.fillText(label, cx + (cellW - tw) / 2, cy + cellH - 12);
   }
 
-  // 4. 右侧：32 位公开印记缩略阵（8×4）
+  // 4. 右侧：三层圆形法阵公开印记（6 + 10 + 16 = 32 枚原版 Hex Casting 图案）
   const rightX = 812;
   const rightY = 178;
   const rightW = 414;
@@ -354,33 +347,84 @@ export async function generateCredentialCardPng(
 
   ctx.fillStyle = '#7dd3fc';
   ctx.font = '600 15px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('公开印记（8×4）', rightX + 20, rightY + 32);
+  ctx.fillText('公开印记法阵', rightX + 20, rightY + 32);
 
   const sigilItems = sigilHexToItems(opts.publicSigil32);
   if (sigilItems.length === 32) {
-    const sCols = 8;
-    const sRows = 4;
-    const sPad = 16;
-    const sTop = rightY + 52;
-    const sW = (rightW - sPad * 2) / sCols;
-    const sH = (rightH - 108) / sRows;
-    for (let i = 0; i < 32; i++) {
-      const it = sigilItems[i];
-      const sc = i % sCols;
-      const sr = Math.floor(i / sCols);
-      drawPatternInBox(ctx, it.sig, it.startDir, rightX + sPad + sc * sW, sTop + sr * sH, sW, sH, {
-        tail: [125, 211, 252],
-        head: [192, 132, 252],
-        strokeScale: 0.78,
-        showStart: false,
-      });
+    const mcx = rightX + rightW / 2;
+    const mcy = rightY + 196;
+    const circleRings = [
+      { count: 6, radius: 44, box: 28, startIdx: 0 },
+      { count: 10, radius: 85, box: 31, startIdx: 6 },
+      { count: 16, radius: 127, box: 30, startIdx: 16 },
+    ] as const;
+
+    // 法阵同心圆轨道
+    ctx.save();
+    for (const r of [24, 44, 65, 85, 106, 127, 146, 154]) {
+      ctx.beginPath();
+      ctx.arc(mcx, mcy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = r === 154 || r === 24 ? 'rgba(183, 132, 247, 0.45)' : 'rgba(148, 163, 184, 0.2)';
+      ctx.lineWidth = r === 154 ? 1.2 : 0.8;
+      ctx.stroke();
+    }
+
+    // 中心六芒星
+    for (const baseDeg of [-90, 90]) {
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const rad = ((baseDeg + i * 120) * Math.PI) / 180;
+        const px = mcx + Math.cos(rad) * 18;
+        const py = mcy + Math.sin(rad) * 18;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = baseDeg === -90 ? 'rgba(96, 217, 250, 0.6)' : 'rgba(235, 128, 245, 0.6)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    for (const ring of circleRings) {
+      for (let i = 0; i < ring.count; i++) {
+        const it = sigilItems[ring.startIdx + i];
+        const ang = -Math.PI / 2 + (i * Math.PI * 2) / ring.count;
+        const nx = mcx + Math.cos(ang) * ring.radius;
+        const ny = mcy + Math.sin(ang) * ring.radius;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(nx, ny, ring.box / 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 19, 34, 0.9)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(183, 132, 247, 0.28)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.restore();
+
+        drawPatternInBox(
+          ctx,
+          it.sig,
+          it.startDir,
+          nx - ring.box / 2,
+          ny - ring.box / 2,
+          ring.box,
+          ring.box,
+          {
+            tail: [96, 217, 250],
+            head: [235, 128, 245],
+            strokeScale: 0.72,
+            showStart: false,
+          },
+        );
+      }
     }
   }
 
   ctx.fillStyle = '#7d86a4';
   ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.fillText(`SIGIL: ${opts.publicSigil32.slice(0, 32)}`, rightX + 20, rightY + rightH - 36);
-  ctx.fillText(`       ${opts.publicSigil32.slice(32)}`, rightX + 20, rightY + rightH - 18);
+  ctx.fillText(`SIGIL: ${opts.publicSigil32.slice(0, 16)}…${opts.publicSigil32.slice(-8)}`, rightX + 20, rightY + rightH - 16);
 
   // 5. 底部角序列明文备份区
   const botX = 54;

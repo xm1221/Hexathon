@@ -30,13 +30,14 @@ const MINIMAL_PNG = Uint8Array.from([
   0x42, 0x60, 0x82,
 ]);
 
-describe('vocab256 & patternAuth', () => {
-  it('locks exactly 256 unique valid hex patterns in v1 vocab', () => {
-    expect(VOCAB_VERSION).toBe('v1');
-    expect(VOCAB_ITEMS.length).toBe(256);
+describe('vanilla vocab & patternAuth', () => {
+  it('locks only pure vanilla hexcasting patterns with unique valid shapes', () => {
+    expect(VOCAB_VERSION).toBe('v2-vanilla');
+    expect(VOCAB_ITEMS.length).toBeGreaterThanOrEqual(64);
     const sigs = new Set(VOCAB_ITEMS.map((v) => v.sig));
-    expect(sigs.size).toBe(256);
+    expect(sigs.size).toBe(VOCAB_ITEMS.length);
     for (const item of VOCAB_ITEMS) {
+      expect(item.modid).toBe('hexcasting');
       expect(isValidHexAngleSequence(item.sig)).toBe(true);
     }
   });
@@ -134,6 +135,6 @@ describe('vocab256 & patternAuth', () => {
     expect(parsed?.secret).toBe(canonical);
     expect(parsed?.sigil).toBe(sigil);
     expect(parsed?.edition).toBe('Hexathon #1');
-    expect(parsed?.version).toBe('v1');
+    expect(parsed?.version).toBe('v2-vanilla');
   });
 });

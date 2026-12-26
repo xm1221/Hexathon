@@ -14,10 +14,10 @@ CREATE TABLE IF NOT EXISTS bind_codes (
 CREATE INDEX IF NOT EXISTS idx_bind_codes_auth_hash ON bind_codes(auth_hash);
 CREATE INDEX IF NOT EXISTS idx_bind_codes_expires_at ON bind_codes(expires_at);
 
--- 2. 身份凭证表（一人一凭证，不存储任何私钥原文）
+-- 2. 身份凭证表（投稿免绑群 openid_hash 可为空；评分需通过 QQ 群 Bot 绑定唯一 openid_hash）
 CREATE TABLE IF NOT EXISTS identities (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  openid_hash TEXT NOT NULL UNIQUE,
+  openid_hash TEXT UNIQUE,
   auth_hash TEXT NOT NULL UNIQUE,
   public_sigil_32 TEXT NOT NULL,
   sigil_vocab_ver TEXT NOT NULL DEFAULT 'v1',

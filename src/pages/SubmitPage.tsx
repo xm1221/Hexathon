@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -24,6 +25,7 @@ import {
 import { parsePatternSecretInput } from '../shared/patternAuth';
 import {
   pollBindStatus,
+  previewPatternSecret,
   requestBindCode,
   saveMyEntry,
 } from '../lib/api';
@@ -77,30 +79,33 @@ export function SubmitPage() {
     unlock,
     setBoundSession,
     setMyEntry,
-    updateRole,
+    setReviewsGiven,
   } = useSession();
 
   const phase = config?.phase ?? 'PREP';
   const rules = config?.rules;
   const siteKey = config?.turnstile_site_key || '';
 
-  const [authTab, setAuthTab] = useState<'bind' | 'unlock'>('bind');
+  const [authTab, setAuthTab] = useState<'new' | 'unlock'>('new');
   const [draftSecret, setDraftSecret] = useState('');
+  const [draftNick, setDraftNick] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileReset, setTurnstileReset] = useState(0);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
 
+  // 可选 QQ 群绑定（仅评议打分需要，投稿无需绑定）
+  const [bindPanelOpen, setBindPanelOpen] = useState(false);
+  const [bindToken, setBindToken] = useState('');
+  const [bindReset, setBindReset] = useState(0);
+  const [bindBusy, setBindBusy] = useState(false);
+  const [bindError, setBindError] = useState('');
   const [pendingBind, setPendingBind] = useState<{
     code: string;
     expires_at: string;
     public_sigil_32: string;
     bind_command: string;
-    canonical: string;
   } | null>(null);
   const [copiedCmd, setCopiedCmd] = useState(false);
-  const [justBoundBanner, setJustBoundBanner] = useState(false);
 
   const [sigilOpen, setSigilOpen] = useState(false);
   const [cardBusy, setCardBusy] = useState(false);
@@ -125,25 +130,31 @@ export function SubmitPage() {
   }, [myEntry]);
 
   useEffect(() => {
-    if (!pendingBind) return;
+    if (identity?.nickname && !draftNick) {
+      setDraftNick(identity.nickname);
+    }
+  }, [identity?.nickname, draftNick]);
+
+  // 轮询可选 QQ 群绑定
+  useEffect(() => {
+    if (!pendingBind || !secret) return;
     let alive = true;
     const poll = async () => {
       try {
         const res = await pollBindStatus(pendingBind.code);
         if (!alive) return;
         if (res.status === 'completed' && res.identity) {
-          setBoundSession(pendingBind.canonical, res.identity);
+          setBoundSession(secret, res.identity);
           setPendingBind(null);
-          setJustBoundBanner(true);
-          setSigilOpen(true);
+          setBindPanelOpen(false);
           void refreshConfig();
-          unlock(pendingBind.canonical).catch(() => {});
+          unlock(secret).catch(() => {});
         } else if (res.status === 'expired') {
           setPendingBind(null);
-          setAuthError('绑定码已过期，请重新获取。');
+          setBindError('绑定码已过期，请重新获取。');
         }
       } catch {
-        // ignore transient network error
+        // ignore transient error
       }
     };
     const timer = setInterval(poll, 2500);
@@ -151,11 +162,12 @@ export function SubmitPage() {
       alive = false;
       clearInterval(timer);
     };
-  }, [pendingBind, refreshConfig, setBoundSession, unlock]);
+  }, [pendingBind, secret, refreshConfig, setBoundSession, unlock]);
 
   const parsedDraft = useMemo(() => parsePatternSecretInput(draftSecret), [draftSecret]);
 
-  const handleRequestCode = async () => {
+  // 直接用图案密钥进入投稿工作台（无需绑定 QQ 群）
+  const handleEnterWorkspace = async () => {
     setAuthError('');
     if (!parsedDraft.ok) {
       setAuthError(parsedDraft.error);
@@ -167,26 +179,27 @@ export function SubmitPage() {
     }
     setAuthBusy(true);
     try {
-      const res = await requestBindCode({
-        secret: parsedDraft.canonical,
-        turnstile_token: turnstileToken || undefined,
-      });
-      setTurnstileReset((n) => n + 1);
-      if (res.already_bound) {
-        await unlock(parsedDraft.canonical);
-        setJustBoundBanner(false);
+      const res = await previewPatternSecret(parsedDraft.canonical);
+      if (res.exists) {
+        setBoundSession(parsedDraft.canonical, res.identity);
+        setMyEntry(res.entry);
+        setReviewsGiven(res.reviews_given);
       } else {
-        setPendingBind({
-          code: res.code,
-          expires_at: res.expires_at,
+        const nick =
+          draftNick.trim() || `咒术师-${res.public_sigil_32.slice(0, 6).toUpperCase()}`;
+        setBoundSession(parsedDraft.canonical, {
+          id: 0,
+          nickname: nick,
+          role: 'contestant',
+          qq_bound: false,
           public_sigil_32: res.public_sigil_32,
-          bind_command: res.bind_command,
-          canonical: parsedDraft.canonical,
+          sigil_vocab_ver: res.vocab_version,
+          created_at: new Date().toISOString(),
         });
+        setMyEntry(null);
       }
     } catch (e) {
-      setAuthError(e instanceof Error ? e.message : '获取绑定码失败');
-      setTurnstileReset((n) => n + 1);
+      setAuthError(e instanceof Error ? e.message : '初始化失败');
     } finally {
       setAuthBusy(false);
     }
@@ -210,6 +223,35 @@ export function SubmitPage() {
     }
   };
 
+  const handleRequestOptionalBind = async () => {
+    if (!secret) return;
+    setBindError('');
+    setBindBusy(true);
+    try {
+      const res = await requestBindCode({
+        secret,
+        turnstile_token: bindToken || undefined,
+      });
+      setBindReset((n) => n + 1);
+      if (res.already_bound) {
+        setBoundSession(secret, res.identity);
+        setBindPanelOpen(false);
+      } else {
+        setPendingBind({
+          code: res.code,
+          expires_at: res.expires_at,
+          public_sigil_32: res.public_sigil_32,
+          bind_command: res.bind_command,
+        });
+      }
+    } catch (e) {
+      setBindError(e instanceof Error ? e.message : '获取绑定码失败');
+      setBindReset((n) => n + 1);
+    } finally {
+      setBindBusy(false);
+    }
+  };
+
   const handleDownloadCard = async () => {
     if (!identity || !secret) return;
     const p = parsePatternSecretInput(secret);
@@ -220,7 +262,7 @@ export function SubmitPage() {
       const blob = await generateCredentialCardPng({
         edition: rules?.edition || 'Hexathon #1',
         theme: rules?.theme || 'anything cool',
-        nickname: identity.nickname,
+        nickname: draftNick.trim() || identity.nickname,
         roleLabel: ROLE_LABELS[identity.role],
         canonicalSecret: p.canonical,
         patterns: p.patterns,
@@ -229,11 +271,13 @@ export function SubmitPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      const safeName = identity.nickname.replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]+/g, '_').slice(0, 24);
-      a.download = `hexathon-card-${safeName || identity.id}.png`;
+      const safeName = (draftNick.trim() || identity.nickname)
+        .replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]+/g, '_')
+        .slice(0, 24);
+      a.download = `hexathon-card-${safeName || 'contestant'}.png`;
       a.click();
       URL.revokeObjectURL(url);
-      setCardNotice('凭证卡已保存，请勿发到群聊。');
+      setCardNotice('凭证卡已保存，请妥善保管并勿发到群聊。');
     } catch (e) {
       setCardNotice(e instanceof Error ? e.message : '生成凭证卡失败');
     } finally {
@@ -249,21 +293,22 @@ export function SubmitPage() {
     try {
       const res = await saveMyEntry({
         secret,
+        nickname: draftNick.trim() || identity.nickname,
         title,
         summary,
         doc_markdown: docMarkdown,
         env_manifest: envManifest,
         turnstile_token: submitToken || undefined,
       });
+      setBoundSession(secret, res.identity);
       setMyEntry(res.entry);
-      updateRole(res.role);
       setSubmitReset((n) => n + 1);
       setSaveMsg({
         ok: true,
         text:
           res.entry.review_status === 'approved'
-            ? '作品已保存，截稿前可随时修改。'
-            : '作品已保存，含附属清单等待审核。',
+            ? '作品已保存！请记得下载凭证卡 PNG，截稿前可随时改稿。'
+            : '作品已保存，含附属清单等待审核。请记得下载凭证卡 PNG。',
       });
       void refreshConfig();
     } catch (err) {
@@ -305,7 +350,7 @@ export function SubmitPage() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-          {identity ? '作品投稿' : '绑定与登录'}
+          {identity ? '作品投稿' : '投稿与登录'}
         </h1>
         {identity && myEntry && (
           <Link
@@ -317,49 +362,49 @@ export function SubmitPage() {
         )}
       </div>
 
-      {/* 未登录：创建图案密钥绑定 或 使用已有凭证登录 */}
+      {/* 未登录：直接用图案密钥投稿（无需绑群），或使用已有凭证登录 */}
       {!identity && (
         <section className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-6 space-y-5">
-          <div className="inline-flex rounded-xl border border-border bg-surface-soft p-1 text-sm">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthTab('bind');
-                setAuthError('');
-              }}
-              className={`rounded-lg px-4 py-1.5 font-semibold transition-colors ${
-                authTab === 'bind'
-                  ? 'bg-surface-elevated text-brand shadow-xs'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              创建图案密钥
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthTab('unlock');
-                setAuthError('');
-              }}
-              className={`rounded-lg px-4 py-1.5 font-semibold transition-colors ${
-                authTab === 'unlock'
-                  ? 'bg-surface-elevated text-brand shadow-xs'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              已有凭证登录
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex rounded-xl border border-border bg-surface-soft p-1 text-sm">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab('new');
+                  setAuthError('');
+                }}
+                className={`rounded-lg px-4 py-1.5 font-semibold transition-colors ${
+                  authTab === 'new'
+                    ? 'bg-surface-elevated text-brand shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                新建图案密钥投稿
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab('unlock');
+                  setAuthError('');
+                }}
+                className={`rounded-lg px-4 py-1.5 font-semibold transition-colors ${
+                  authTab === 'unlock'
+                    ? 'bg-surface-elevated text-brand shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                已有凭证登录
+              </button>
+            </div>
+            <span className="text-xs text-ink-muted">投稿无需绑定 QQ 群，仅评议打分需要绑定</span>
           </div>
 
           <SecretInputBox
             key={authTab}
             value={draftSecret}
-            onChange={(val) => {
-              setDraftSecret(val);
-              setPendingBind(null);
-            }}
-            defaultMode={authTab === 'bind' ? 'draw' : 'png'}
-            allowGenerate={authTab === 'bind'}
+            onChange={(val) => setDraftSecret(val)}
+            defaultMode={authTab === 'new' ? 'draw' : 'png'}
+            allowGenerate={authTab === 'new'}
             onPngLoaded={(meta) => {
               if (authTab === 'unlock') {
                 void handleUnlock(meta.secret);
@@ -367,8 +412,23 @@ export function SubmitPage() {
             }}
           />
 
-          {authTab === 'bind' ? (
+          {authTab === 'new' ? (
             <div className="space-y-4">
+              <div>
+                <label htmlFor="contestant-nick" className="block text-xs font-semibold text-ink-muted mb-1">
+                  参赛昵称（展示在作品页与凭证卡上）
+                </label>
+                <input
+                  id="contestant-nick"
+                  type="text"
+                  maxLength={48}
+                  value={draftNick}
+                  onChange={(e) => setDraftNick(e.target.value)}
+                  placeholder="留空则自动生成默认代号"
+                  className="w-full sm:max-w-sm rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                />
+              </div>
+
               <label className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm text-amber-900 dark:text-amber-200 cursor-pointer">
                 <input
                   type="checkbox"
@@ -381,55 +441,17 @@ export function SubmitPage() {
                 </span>
               </label>
 
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <TurnstileWidget
-                  siteKey={siteKey}
-                  onToken={setTurnstileToken}
-                  resetSignal={turnstileReset}
-                />
+              <div className="flex justify-end">
                 <button
                   type="button"
                   disabled={authBusy || !parsedDraft.ok || !acknowledged}
-                  onClick={handleRequestCode}
-                  className="ml-auto inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-45 transition-colors"
+                  onClick={handleEnterWorkspace}
+                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-45 transition-colors"
                 >
-                  {authBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-                  获取 QQ 群绑定码
+                  {authBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                  进入投稿
                 </button>
               </div>
-
-              {pendingBind && (
-                <div className="rounded-2xl border border-brand-border bg-brand-soft/60 p-5 space-y-4">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="inline-flex items-center gap-2 text-xs font-semibold text-brand">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        等待群内绑定（5 分钟内有效）
-                      </div>
-                      <p className="text-sm text-ink">
-                        将下方指令发送到咒法学主群（勿发送图案密钥本身）：
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <code className="rounded-xl border border-brand-border bg-surface-elevated px-4 py-2 font-mono text-base font-bold tracking-wider text-brand">
-                        {pendingBind.bind_command}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await navigator.clipboard.writeText(pendingBind.bind_command);
-                          setCopiedCmd(true);
-                          setTimeout(() => setCopiedCmd(false), 1600);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-xl bg-brand px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-brand-hover"
-                      >
-                        <Copy className="h-3.5 w-3.5" /> {copiedCmd ? '已复制' : '复制'}
-                      </button>
-                    </div>
-                  </div>
-                  <SigilMatrix sigilHex={pendingBind.public_sigil_32} />
-                </div>
-              )}
             </div>
           ) : (
             <div className="flex justify-end">
@@ -454,23 +476,29 @@ export function SubmitPage() {
         </section>
       )}
 
-      {/* 已登录：精简身份栏 + 创作区 */}
+      {/* 已进入投稿工作台 */}
       {identity && (
         <>
           <section className="rounded-2xl border border-brand-border bg-surface-elevated p-4 sm:p-5 space-y-4">
-            {justBoundBanner && (
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-800 dark:text-emerald-200">
-                <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-500" />
-                <span>绑定成功，请立即下载并妥善保存凭证卡 PNG。</span>
-              </div>
-            )}
-
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-base font-bold text-ink">{identity.nickname}</span>
+                <span className="text-base font-bold text-ink">{draftNick.trim() || identity.nickname}</span>
                 <span className="rounded-full border border-brand-border bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
                   {ROLE_LABELS[identity.role]}
                 </span>
+                {identity.qq_bound ? (
+                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                    已绑群（可评议）
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setBindPanelOpen((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-soft px-2.5 py-0.5 text-xs font-medium text-ink-muted hover:border-brand-border hover:text-brand"
+                  >
+                    <KeyRound className="h-3 w-3" /> 绑定 QQ 群（仅评议需要）
+                  </button>
+                )}
                 {myEntry && (
                   <span className="rounded-full border border-border bg-surface-soft px-2.5 py-0.5 text-xs text-ink-muted">
                     {REVIEW_STATUS_LABELS[myEntry.review_status]}
@@ -502,13 +530,68 @@ export function SubmitPage() {
               <p className="text-xs text-emerald-600 dark:text-emerald-400">{cardNotice}</p>
             )}
 
+            {/* 可选 QQ 群绑定折叠区 */}
+            {bindPanelOpen && !identity.qq_bound && (
+              <div className="rounded-xl border border-brand-border bg-brand-soft/50 p-4 space-y-3">
+                {pendingBind ? (
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> 等待群内绑定（5 分钟内有效）
+                      </div>
+                      <p className="text-xs text-ink-muted">在咒法学主群发送下方指令即可绑定，用于评议打分：</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <code className="rounded-lg border border-brand-border bg-surface-elevated px-3 py-1.5 font-mono text-sm font-bold text-brand">
+                        {pendingBind.bind_command}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(pendingBind.bind_command);
+                          setCopiedCmd(true);
+                          setTimeout(() => setCopiedCmd(false), 1600);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white"
+                      >
+                        <Copy className="h-3.5 w-3.5" /> {copiedCmd ? '已复制' : '复制'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs text-ink-muted">
+                      投稿不需要绑群；如需在评议期给作品打分，可先在这里绑定 QQ 群。
+                    </p>
+                    <div className="flex items-center gap-3">
+                      <TurnstileWidget
+                        siteKey={siteKey}
+                        onToken={setBindToken}
+                        resetSignal={bindReset}
+                      />
+                      <button
+                        type="button"
+                        disabled={bindBusy}
+                        onClick={handleRequestOptionalBind}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-45"
+                      >
+                        {bindBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
+                        获取绑定码
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {bindError && <p className="text-xs text-rose-500">{bindError}</p>}
+              </div>
+            )}
+
             {sigilOpen && <SigilMatrix sigilHex={identity.public_sigil_32} />}
           </section>
 
           <form onSubmit={handleSaveEntry} className="space-y-5">
             {phase === 'PREP' && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200">
-                当前为筹备期，可先试写与预览，开赛后开放提交。
+                当前为筹备期，可先试写并下载凭证卡，开赛进入投稿期后开放提交。
               </div>
             )}
             {isLocked && (
@@ -519,6 +602,24 @@ export function SubmitPage() {
 
             <div className="rounded-2xl border border-border bg-surface-elevated p-5 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
+                {!identity.qq_bound && (
+                  <div className="sm:col-span-2">
+                    <label htmlFor="entry-nick" className="block text-xs font-semibold text-ink-muted mb-1">
+                      作者昵称
+                    </label>
+                    <input
+                      id="entry-nick"
+                      type="text"
+                      maxLength={48}
+                      disabled={isLocked}
+                      value={draftNick}
+                      onChange={(e) => setDraftNick(e.target.value)}
+                      placeholder="展示在作品页的昵称"
+                      className="w-full sm:max-w-sm rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-ink focus:border-brand focus:outline-none disabled:opacity-60"
+                    />
+                  </div>
+                )}
+
                 <div className="sm:col-span-2">
                   <label htmlFor="entry-title" className="block text-xs font-semibold text-ink-muted mb-1">
                     作品标题 *
@@ -694,7 +795,7 @@ export function SubmitPage() {
               value={docMarkdown}
               onChange={setDocMarkdown}
               title={title}
-              author={identity.nickname}
+              author={draftNick.trim() || identity.nickname}
               readOnly={isLocked}
               editorUrl={rules?.editor_url}
               onImportMeta={(meta) => {

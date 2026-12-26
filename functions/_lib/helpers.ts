@@ -15,7 +15,7 @@ import { getContestSalt, type Env } from './env';
 
 export interface IdentityRow {
   id: number;
-  openid_hash: string;
+  openid_hash: string | null;
   auth_hash: string;
   public_sigil_32: string;
   sigil_vocab_ver: string;
@@ -57,6 +57,7 @@ export function toPublicIdentity(row: IdentityRow): PublicIdentity {
     id: row.id,
     nickname: row.nickname,
     role: row.role,
+    qq_bound: Boolean(row.openid_hash),
     public_sigil_32: row.public_sigil_32,
     sigil_vocab_ver: row.sigil_vocab_ver,
     created_at: row.created_at,
@@ -163,7 +164,7 @@ export async function authenticateSecret(
     return {
       ok: false,
       status: 401,
-      error: '未找到与该图案私钥绑定的参赛身份，请先完成 QQ 群短码绑定',
+      error: '未找到该图案密钥对应的参赛记录，请确认密钥无误或先提交作品/绑定群身份',
     };
   }
   return {

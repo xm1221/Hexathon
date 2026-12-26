@@ -38,9 +38,9 @@ function formatCountdown(targetIso: string): {
 }
 
 const PHASE_STEPS: Record<ContestPhase, string> = {
-  PREP: '绑定图案密钥，准备作品',
-  SUBMISSION: '提交法术与文档，截稿前可修改',
-  VOTING: '公开正文，社区匿名评议打分',
+  PREP: '准备作品，可提前生成图案密钥',
+  SUBMISSION: '无需绑群即可投稿，截稿前可修改',
+  VOTING: '公开正文，绑群后参与匿名评议',
   ARCHIVED: '揭榜领奖，佳作收录至 hexcasting.cn',
 };
 
@@ -79,7 +79,7 @@ export function HomePage() {
   const countdown = targetMeta.iso ? formatCountdown(targetMeta.iso) : null;
 
   const primaryCta = (() => {
-    if (phase === 'PREP') return { to: '/submit', label: '绑定参赛凭证' };
+    if (phase === 'PREP') return { to: '/submit', label: '准备投稿与密钥' };
     if (phase === 'SUBMISSION') return { to: '/submit', label: '立即投稿' };
     if (phase === 'VOTING') return { to: '/entries', label: '进入广场评议' };
     return { to: '/entries', label: '查看获奖榜单' };
@@ -211,10 +211,10 @@ export function HomePage() {
           <h2 className="text-base font-bold text-ink">参赛方式</h2>
           <ol className="space-y-2.5 text-sm text-ink-muted list-decimal pl-5 leading-relaxed">
             <li>
-              在 <Link to="/submit" className="text-brand font-medium hover:underline">投稿页</Link> 手绘或随机生成 <strong className="text-ink">8 个及以上图案</strong> 作为你的图案密钥。
+              在 <Link to="/submit" className="text-brand font-medium hover:underline">投稿页</Link> 手绘或随机生成 <strong className="text-ink">8 个及以上图案</strong> 作为图案密钥，<strong className="text-ink">无需绑群即可直接投稿</strong>并下载凭证卡 PNG。
             </li>
             <li>
-              在咒法学主群发送 <code className="rounded bg-surface-soft px-1.5 py-0.5 font-mono text-xs text-ink">{rules?.bot_mention_hint || '@小羊毛团 /绑定'} &lt;绑定码&gt;</code> 完成绑定，并下载<strong className="text-ink">凭证卡 PNG</strong> 妥善保存。
+              参与评议打分时，在咒法学主群发送 <code className="rounded bg-surface-soft px-1.5 py-0.5 font-mono text-xs text-ink">{rules?.bot_mention_hint || '@小羊毛团 /绑定'} &lt;绑定码&gt;</code> 完成一次 QQ 群绑定即可。
             </li>
             <li>
               投稿时需填写运行环境（纯原版或附属版本与链接）。附属模组须发布于 <strong className="text-ink">{rules?.addon_cutoff_date || '2026-12-31'}</strong> 及之前。

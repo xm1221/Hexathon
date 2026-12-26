@@ -105,6 +105,7 @@ export interface PublicIdentity {
   id: number;
   nickname: string;
   role: UserRole;
+  qq_bound: boolean;
   public_sigil_32: string;
   sigil_vocab_ver: string;
   created_at: string;
