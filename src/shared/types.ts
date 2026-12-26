@@ -84,6 +84,7 @@ export const ContestRulesSchema = z.object({
   bot_mention_hint: z.string().default('@小羊毛团 /绑定'),
   editor_url: z.string().default('https://hexcasting.cn/editor/'),
   site_url: z.string().default('https://contest.hexcasting.cn'),
+  rules_markdown: z.string().max(100_000).default(''),
 });
 
 export type ContestRules = z.infer<typeof ContestRulesSchema>;

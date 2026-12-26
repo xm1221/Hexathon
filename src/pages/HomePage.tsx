@@ -205,60 +205,80 @@ export function HomePage() {
         })}
       </section>
 
-      {/* 参赛与评分规则 */}
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-surface-elevated p-6 space-y-4">
-          <h2 className="text-base font-bold text-ink">参赛方式</h2>
-          <ol className="space-y-2.5 text-sm text-ink-muted list-decimal pl-5 leading-relaxed">
-            <li>
-              在 <Link to="/submit" className="text-brand font-medium hover:underline">投稿页</Link> 手绘或随机生成 <strong className="text-ink">8 个及以上图案</strong> 作为图案密钥，<strong className="text-ink">无需绑群即可直接投稿</strong>并下载凭证卡 PNG。
-            </li>
-            <li>
-              参与评议打分时，在咒法学主群发送 <code className="rounded bg-surface-soft px-1.5 py-0.5 font-mono text-xs text-ink">{rules?.bot_mention_hint || '@小羊毛团 /绑定'} &lt;绑定码&gt;</code> 完成一次 QQ 群绑定即可。
-            </li>
-            <li>
-              投稿时需填写运行环境（纯原版或附属版本与链接）。附属模组须发布于 <strong className="text-ink">{rules?.addon_cutoff_date || '2026-12-31'}</strong> 及之前。
-            </li>
-            <li>
-              群内可使用 <code className="font-mono text-xs text-ink">/比赛</code>、<code className="font-mono text-xs text-ink">/随机作品</code>、<code className="font-mono text-xs text-ink">/榜单</code> 查询赛况。
-            </li>
-          </ol>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-surface-elevated p-6 space-y-4">
-          <h2 className="text-base font-bold text-ink">评议与计分</h2>
-          <div className="grid grid-cols-3 gap-3 text-center tabular-nums">
-            <div className="rounded-xl border border-border bg-surface-soft/70 py-2.5 px-2">
-              <div className="text-xs text-ink-muted">特邀评委</div>
-              <div className="mt-0.5 text-lg font-bold text-brand">
-                {Math.round((rules?.role_weights.judge ?? 0.5) * 100)}%
-              </div>
-            </div>
-            <div className="rounded-xl border border-border bg-surface-soft/70 py-2.5 px-2">
-              <div className="text-xs text-ink-muted">参赛选手</div>
-              <div className="mt-0.5 text-lg font-bold text-ink">
-                {Math.round((rules?.role_weights.contestant ?? 0.3) * 100)}%
-              </div>
-            </div>
-            <div className="rounded-xl border border-border bg-surface-soft/70 py-2.5 px-2">
-              <div className="text-xs text-ink-muted">社区群友</div>
-              <div className="mt-0.5 text-lg font-bold text-ink">
-                {Math.round((rules?.role_weights.member ?? 0.2) * 100)}%
-              </div>
+      {/* 参赛与评分规则（后台上传自定义 Markdown 时优先渲染） */}
+      {rules?.rules_markdown?.trim() ? (
+        <section className="rounded-2xl border border-border bg-surface-elevated p-6 sm:p-8 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <h2 className="text-lg font-bold text-ink">赛事规则与说明</h2>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted tabular-nums">
+              <span className="rounded-full border border-border bg-surface-soft px-2.5 py-0.5">
+                评委 {Math.round((rules.role_weights.judge ?? 0.5) * 100)}%
+              </span>
+              <span className="rounded-full border border-border bg-surface-soft px-2.5 py-0.5">
+                选手 {Math.round((rules.role_weights.contestant ?? 0.3) * 100)}%
+              </span>
+              <span className="rounded-full border border-border bg-surface-soft px-2.5 py-0.5">
+                群友 {Math.round((rules.role_weights.member ?? 0.2) * 100)}%
+              </span>
             </div>
           </div>
+          <HexMarkdownPreview markdown={rules.rules_markdown} />
+        </section>
+      ) : (
+        <section className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-2xl border border-border bg-surface-elevated p-6 space-y-4">
+            <h2 className="text-base font-bold text-ink">参赛方式</h2>
+            <ol className="space-y-2.5 text-sm text-ink-muted list-decimal pl-5 leading-relaxed">
+              <li>
+                在 <Link to="/submit" className="text-brand font-medium hover:underline">投稿页</Link> 手绘或随机生成 <strong className="text-ink">8 个及以上图案</strong> 作为图案密钥，<strong className="text-ink">无需绑群即可直接投稿</strong>并下载凭证卡 PNG。
+              </li>
+              <li>
+                参与评议打分时，在咒法学主群发送 <code className="rounded bg-surface-soft px-1.5 py-0.5 font-mono text-xs text-ink">{rules?.bot_mention_hint || '@小羊毛团 /绑定'} &lt;绑定码&gt;</code> 完成一次 QQ 群绑定即可。
+              </li>
+              <li>
+                投稿时需填写运行环境（纯原版或附属版本与链接）。附属模组须发布于 <strong className="text-ink">{rules?.addon_cutoff_date || '2026-12-31'}</strong> 及之前。
+              </li>
+              <li>
+                群内可使用 <code className="font-mono text-xs text-ink">/比赛</code>、<code className="font-mono text-xs text-ink">/随机作品</code>、<code className="font-mono text-xs text-ink">/榜单</code> 查询赛况。
+              </li>
+            </ol>
+          </div>
 
-          <ul className="space-y-2 text-sm text-ink-muted list-disc pl-5 leading-relaxed">
-            <li>
-              法术设计 {Math.round((rules?.dimension_weights.design ?? 0.6) * 100)}% + 文档可读性 {Math.round((rules?.dimension_weights.doc ?? 0.4) * 100)}%（1–10 分，允许自评）。
-            </li>
-            <li>同组满 5 票自动去掉一个最高分和最低分，评议期隐藏实时分数。</li>
-            {(rules?.min_contestant_reviews ?? 0) > 0 && (
-              <li>选手需至少评议 {rules?.min_contestant_reviews} 篇作品，评分方计入统计。</li>
-            )}
-          </ul>
-        </div>
-      </section>
+          <div className="rounded-2xl border border-border bg-surface-elevated p-6 space-y-4">
+            <h2 className="text-base font-bold text-ink">评议与计分</h2>
+            <div className="grid grid-cols-3 gap-3 text-center tabular-nums">
+              <div className="rounded-xl border border-border bg-surface-soft/70 py-2.5 px-2">
+                <div className="text-xs text-ink-muted">特邀评委</div>
+                <div className="mt-0.5 text-lg font-bold text-brand">
+                  {Math.round((rules?.role_weights.judge ?? 0.5) * 100)}%
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-surface-soft/70 py-2.5 px-2">
+                <div className="text-xs text-ink-muted">参赛选手</div>
+                <div className="mt-0.5 text-lg font-bold text-ink">
+                  {Math.round((rules?.role_weights.contestant ?? 0.3) * 100)}%
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-surface-soft/70 py-2.5 px-2">
+                <div className="text-xs text-ink-muted">社区群友</div>
+                <div className="mt-0.5 text-lg font-bold text-ink">
+                  {Math.round((rules?.role_weights.member ?? 0.2) * 100)}%
+                </div>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-sm text-ink-muted list-disc pl-5 leading-relaxed">
+              <li>
+                法术设计 {Math.round((rules?.dimension_weights.design ?? 0.6) * 100)}% + 文档可读性 {Math.round((rules?.dimension_weights.doc ?? 0.4) * 100)}%（1–10 分，允许自评）。
+              </li>
+              <li>同组满 5 票自动去掉一个最高分和最低分，评议期隐藏实时分数。</li>
+              {(rules?.min_contestant_reviews ?? 0) > 0 && (
+                <li>选手需至少评议 {rules?.min_contestant_reviews} 篇作品，评分方计入统计。</li>
+              )}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {/* 编辑器渲染示例 */}
       <section className="rounded-2xl border border-border bg-surface-elevated p-6 space-y-4">
