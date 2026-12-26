@@ -79,6 +79,8 @@ export interface MyEntryPayload {
   title: string;
   summary: string;
   doc_markdown: string;
+  spell_code: string;
+  spell_filename: string;
   env_manifest: EnvManifest;
   review_status: ReviewStatus;
   review_note: string;
@@ -120,6 +122,8 @@ export function saveMyEntry(payload: {
   title: string;
   summary: string;
   doc_markdown: string;
+  spell_code?: string;
+  spell_filename?: string;
   env_manifest: EnvManifest;
   turnstile_token?: string;
 }): Promise<{ ok: true; role: UserRole; identity: PublicIdentity; entry: MyEntryPayload }> {

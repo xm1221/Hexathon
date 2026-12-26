@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "@hexcasting-cn/hex-renderer/styles";
-@import "@hexcasting-cn/hex-editor/styles";
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {

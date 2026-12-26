@@ -288,18 +288,22 @@ describe('Hexathon full 4-phase API lifecycle', () => {
       { 'X-Admin-Secret': 'admin-secret-456' },
     );
 
-    // 1. 无需绑群，直接用图案密钥投稿
+    // 1. 无需绑群，直接用图案密钥投稿（含 .hexparse 法术文件）
     const sub = await callApi(env, 'PUT', '/api/entries/mine', {
       secret: UNBOUND_SECRET,
       nickname: '免绑投稿选手',
       title: '无绑直投法术',
       summary: '无需绑定 QQ 群即可直接投稿',
       doc_markdown: '这是一段超过二十个字的完整参赛讲解文档，用来验证免绑投稿流程。',
+      spell_code: 'hexcasting:get_caster\nhexcasting:entity_pos/eye',
+      spell_filename: 'demo.hexparse',
       env_manifest: { is_vanilla: true, mc_version: '1.20.1', loader: 'Fabric', addons: [] },
     });
     expect(sub.status).toBe(200);
     expect(sub.json.identity.qq_bound).toBe(false);
     expect(sub.json.identity.role).toBe('contestant');
+    expect(sub.json.entry.spell_filename).toBe('demo.hexparse');
+    expect(sub.json.entry.spell_code).toContain('hexcasting:get_caster');
     const entryId = sub.json.entry.id;
 
     // 2. 切到评议期：未绑群时打分必须被拒绝（403）

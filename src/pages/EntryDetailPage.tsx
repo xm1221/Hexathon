@@ -4,9 +4,12 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Code2,
   Copy,
+  Download,
   ExternalLink,
   EyeOff,
+  FileCode2,
   KeyRound,
   Loader2,
   MessageSquare,
@@ -59,6 +62,8 @@ export function EntryDetailPage() {
     secret: string;
   } | null>(null);
   const [copiedCmd, setCopiedCmd] = useState(false);
+  const [copiedSpell, setCopiedSpell] = useState(false);
+  const [showRawSpell, setShowRawSpell] = useState(false);
 
   const [designScore, setDesignScore] = useState(8);
   const [docScore, setDocScore] = useState(8);
@@ -354,6 +359,66 @@ export function EntryDetailPage() {
         )}
       </article>
 
+      {/* 附带法术文件（.txt / .hexparse） */}
+      {!entry.body_hidden && entry.spell_code && entry.spell_code.trim() && (
+        <section className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <FileCode2 className="h-4.5 w-4.5 text-brand" />
+              <h2 className="text-base font-bold text-ink">法术文件</h2>
+              {entry.spell_filename && (
+                <span className="rounded-md bg-brand-soft px-2 py-0.5 font-mono text-xs text-brand">
+                  {entry.spell_filename}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowRawSpell((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-soft px-2.5 py-1.5 text-xs text-ink-muted hover:text-ink"
+              >
+                <Code2 className="h-3.5 w-3.5" /> {showRawSpell ? '图案视图' : '查看源码'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(entry.spell_code || '');
+                  setCopiedSpell(true);
+                  setTimeout(() => setCopiedSpell(false), 1600);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-soft px-2.5 py-1.5 text-xs font-medium text-ink hover:border-brand-border hover:text-brand"
+              >
+                <Copy className="h-3.5 w-3.5" /> {copiedSpell ? '已复制' : '复制 HexParse'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const blob = new Blob([entry.spell_code || ''], { type: 'text/plain;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = entry.spell_filename || `hexathon-${entry.id}.hexparse`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover"
+              >
+                <Download className="h-3.5 w-3.5" /> 下载法术文件
+              </button>
+            </div>
+          </div>
+
+          {showRawSpell ? (
+            <pre className="max-h-[420px] overflow-auto rounded-xl bg-slate-board p-4 font-mono text-xs text-slate-100 leading-relaxed">
+              {entry.spell_code}
+            </pre>
+          ) : (
+            <HexMarkdownPreview markdown={`\`\`\`hex\n${entry.spell_code}\n\`\`\``} />
+          )}
+        </section>
+      )}
+
       {/* 评议打分 */}
       {phase === 'VOTING' && entry.review_status === 'approved' && (
         <section className="rounded-2xl border border-brand-border bg-surface-elevated p-5 sm:p-6 space-y-5">
@@ -371,13 +436,13 @@ export function EntryDetailPage() {
           {!identity ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
-                <span>评议打分需要完成 QQ 群绑定。</span>
+                <span>评议打分需绑定 QQ 号。</span>
                 <button
                   type="button"
                   onClick={() => setUnlockOpen((v) => !v)}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-hover"
                 >
-                  <Unlock className="h-3.5 w-3.5" /> {unlockOpen ? '收起' : '登录 / 绑定评议'}
+                  <Unlock className="h-3.5 w-3.5" /> {unlockOpen ? '收起' : '登录 / 绑定 QQ 号'}
                 </button>
               </div>
 
@@ -408,7 +473,7 @@ export function EntryDetailPage() {
                         authMode === 'bind' ? 'bg-surface-elevated text-brand shadow-xs' : 'text-ink-muted'
                       }`}
                     >
-                      新绑 QQ 群参与评议
+                      绑定 QQ 号参与评议
                     </button>
                   </div>
 
@@ -471,7 +536,7 @@ export function EntryDetailPage() {
                         onClick={() => void handleRequestVoteBind(inlineSecret)}
                         className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white disabled:opacity-45"
                       >
-                        <KeyRound className="h-3.5 w-3.5" /> 获取 QQ 群绑定码
+                        <KeyRound className="h-3.5 w-3.5" /> 获取绑定码
                       </button>
                     </div>
                   )}
@@ -482,7 +547,7 @@ export function EntryDetailPage() {
             <div className="space-y-3 rounded-xl border border-brand-border bg-brand-soft/50 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-ink">
-                  当前凭证尚未绑定 QQ 群（投稿免绑，评议打分需绑定一次）。
+                  参与评议打分需先绑定 QQ 号。
                 </p>
                 {!pendingBind && (
                   <button
@@ -492,7 +557,7 @@ export function EntryDetailPage() {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-45"
                   >
                     {unlockBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
-                    获取绑定码
+                    绑定 QQ 号
                   </button>
                 )}
               </div>
@@ -506,7 +571,7 @@ export function EntryDetailPage() {
               {pendingBind && (
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-brand-border/50">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> 在咒法学主群发送指令，绑定后自动解锁打分：
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> 在主群发送下方指令以绑定 QQ 号，完成后自动解锁打分：
                   </span>
                   <div className="flex items-center gap-2">
                     <code className="rounded-lg border border-brand-border bg-surface-elevated px-3 py-1 font-mono text-sm font-bold text-brand">

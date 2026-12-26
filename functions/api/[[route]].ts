@@ -258,6 +258,8 @@ app.post('/auth/preview', async (c) => {
           title: myEntryRow.title,
           summary: myEntryRow.summary,
           doc_markdown: myEntryRow.doc_markdown,
+          spell_code: myEntryRow.spell_code || '',
+          spell_filename: myEntryRow.spell_filename || '',
           env_manifest: safeParseEnvManifest(myEntryRow.env_manifest),
           review_status: myEntryRow.review_status,
           review_note: myEntryRow.review_note,
@@ -299,6 +301,8 @@ app.post('/auth/unlock', async (c) => {
           title: myEntryRow.title,
           summary: myEntryRow.summary,
           doc_markdown: myEntryRow.doc_markdown,
+          spell_code: myEntryRow.spell_code || '',
+          spell_filename: myEntryRow.spell_filename || '',
           env_manifest: safeParseEnvManifest(myEntryRow.env_manifest),
           review_status: myEntryRow.review_status,
           review_note: myEntryRow.review_note,
@@ -321,8 +325,10 @@ const SubmitEntrySchema = z.object({
   doc_markdown: z
     .string()
     .trim()
-    .min(20, '法术讲解文档正文至少 20 字')
-    .max(120_000, '文档正文超出 120,000 字符上限'),
+    .min(10, '讲解文档至少 10 字')
+    .max(120_000, '文档超出 120,000 字符上限'),
+  spell_code: z.string().max(120_000, '法术文件超出 120,000 字符上限').optional().default(''),
+  spell_filename: z.string().trim().max(120).optional().default(''),
   env_manifest: EnvManifestSchema,
   turnstile_token: z.string().optional(),
 });
@@ -387,7 +393,7 @@ app.put('/entries/mine', async (c) => {
     return c.json({ error: '创建参赛身份失败，请重试' }, 500);
   }
 
-  const { title, summary, doc_markdown, env_manifest } = parsed.data;
+  const { title, summary, doc_markdown, spell_code, spell_filename, env_manifest } = parsed.data;
   const manifestJson = JSON.stringify(env_manifest);
   const nextReviewStatus: ReviewStatus = env_manifest.is_vanilla ? 'approved' : 'pending';
   const nowIso = new Date().toISOString();
@@ -409,22 +415,34 @@ app.put('/entries/mine', async (c) => {
 
     await c.env.DB.prepare(
       `UPDATE entries
-       SET title = ?, summary = ?, doc_markdown = ?, env_manifest = ?, review_status = ?, updated_at = ?
+       SET title = ?, summary = ?, doc_markdown = ?, spell_code = ?, spell_filename = ?, env_manifest = ?, review_status = ?, updated_at = ?
        WHERE id = ?`,
     )
-      .bind(title, summary, doc_markdown, manifestJson, finalStatus, nowIso, existing.id)
+      .bind(
+        title,
+        summary,
+        doc_markdown,
+        spell_code,
+        spell_filename,
+        manifestJson,
+        finalStatus,
+        nowIso,
+        existing.id,
+      )
       .run();
     entryId = existing.id;
   } else {
     const res = await c.env.DB.prepare(
-      `INSERT INTO entries (identity_id, title, summary, doc_markdown, env_manifest, review_status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO entries (identity_id, title, summary, doc_markdown, spell_code, spell_filename, env_manifest, review_status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         identityRow.id,
         title,
         summary,
         doc_markdown,
+        spell_code,
+        spell_filename,
         manifestJson,
         nextReviewStatus,
         nowIso,
@@ -444,7 +462,7 @@ app.put('/entries/mine', async (c) => {
   }
 
   const saved = await c.env.DB.prepare(
-    'SELECT id, title, summary, doc_markdown, env_manifest, review_status, review_note, created_at, updated_at FROM entries WHERE id = ?',
+    'SELECT id, title, summary, doc_markdown, spell_code, spell_filename, env_manifest, review_status, review_note, created_at, updated_at FROM entries WHERE id = ?',
   )
     .bind(entryId)
     .first<{
@@ -452,6 +470,8 @@ app.put('/entries/mine', async (c) => {
       title: string;
       summary: string;
       doc_markdown: string;
+      spell_code: string;
+      spell_filename: string;
       env_manifest: string;
       review_status: ReviewStatus;
       review_note: string;
@@ -637,6 +657,8 @@ app.get('/entries/:id', async (c) => {
     created_at: row.created_at,
     updated_at: row.updated_at,
     doc_markdown: bodyHidden ? null : row.doc_markdown,
+    spell_code: bodyHidden ? null : row.spell_code || '',
+    spell_filename: row.spell_filename || '',
     body_hidden: bodyHidden,
     is_author: isAuthor,
     my_score: myScore,
@@ -686,11 +708,11 @@ app.post('/entries/:id/score', async (c) => {
   const auth = await authenticateSecret(c.env, parsed.data.secret);
   if (!auth.ok) return c.json({ error: auth.error }, auth.status);
 
-  // 仅评分要求已完成 QQ 群绑定
+  // 仅评分要求已绑定 QQ 号
   if (!auth.identity.openid_hash) {
     return c.json(
       {
-        error: '参与评议打分需要先绑定 QQ 群身份',
+        error: '参与评议打分需要先绑定 QQ 号',
         require_qq_bind: true,
       },
       403,
@@ -1318,7 +1340,10 @@ app.get('/admin/export', async (c) => {
       '---',
     ].join('\n');
 
-    const content = `${frontmatter}\n\n> ${rules.edition}（主题：${rules.theme}）收录作品${b?.rank ? ` · 第 ${b.rank} 名` : ''}\n>\n${envLines}\n\n${e.doc_markdown.trim()}\n`;
+    const spellAppendix = e.spell_code?.trim()
+      ? `\n\n## 附：法术源码${e.spell_filename ? `（${e.spell_filename}）` : ''}\n\n\`\`\`hex\n${e.spell_code.trim()}\n\`\`\`\n`
+      : '';
+    const content = `${frontmatter}\n\n> ${rules.edition}（主题：${rules.theme}）收录作品${b?.rank ? ` · 第 ${b.rank} 名` : ''}\n>\n${envLines}\n\n${e.doc_markdown.trim()}${spellAppendix}\n`;
     return {
       id: e.id,
       slug,
@@ -1326,6 +1351,8 @@ app.get('/admin/export', async (c) => {
       title: e.title,
       author: e.author_nickname,
       rank: b?.rank ?? 0,
+      spell_filename: e.spell_filename || '',
+      spell_code: e.spell_code || '',
       content,
     };
   });

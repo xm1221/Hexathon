@@ -30,6 +30,8 @@ export interface EntryJoinRow {
   title: string;
   summary: string;
   doc_markdown: string;
+  spell_code: string;
+  spell_filename: string;
   env_manifest: string;
   review_status: ReviewStatus;
   review_note: string;

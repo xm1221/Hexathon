@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS entries (
   title TEXT NOT NULL,
   summary TEXT NOT NULL DEFAULT '',
   doc_markdown TEXT NOT NULL,
+  spell_code TEXT NOT NULL DEFAULT '',
+  spell_filename TEXT NOT NULL DEFAULT '',
   env_manifest TEXT NOT NULL,
   review_status TEXT NOT NULL DEFAULT 'pending' CHECK (review_status IN ('pending', 'approved', 'rejected_addon_timeout')),
   review_note TEXT NOT NULL DEFAULT '',

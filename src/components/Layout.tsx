@@ -109,7 +109,7 @@ export function Layout() {
                 to="/submit"
                 className="hidden sm:inline-flex items-center rounded-lg border border-border bg-surface-soft px-3 py-1.5 text-xs font-medium text-ink-muted hover:border-brand-border hover:text-ink transition-colors"
               >
-                登录 / 绑定
+                登录
               </Link>
             )}
 

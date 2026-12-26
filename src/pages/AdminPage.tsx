@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  Eye,
   FileArchive,
   FileText,
   KeyRound,
@@ -15,8 +16,8 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
-import { parseFrontmatterMarkdown } from '@hexcasting-cn/hex-editor';
-import { ContestMarkdownEditor } from '../components/ContestMarkdownEditor';
+import { parseFrontmatterMarkdown } from '../lib/frontmatter';
+import { HexMarkdownPreview } from '../components/HexMarkdownPreview';
 import {
   CONTEST_PHASES,
   PHASE_LABELS,
@@ -55,12 +56,13 @@ export function AdminPage() {
   const [exportBusy, setExportBusy] = useState(false);
   const rulesFileRef = useRef<HTMLInputElement | null>(null);
   const [rulesDragOver, setRulesDragOver] = useState(false);
+  const [rulesPreview, setRulesPreview] = useState(false);
 
   const loadRulesMarkdownFile = async (file: File) => {
     if (!editRules) return;
     const raw = await file.text();
-    const parsed = parseFrontmatterMarkdown(raw, file.name);
-    setEditRules({ ...editRules, rules_markdown: (parsed.body ?? raw).trim() });
+    const parsed = parseFrontmatterMarkdown(raw);
+    setEditRules({ ...editRules, rules_markdown: parsed.body.trim() });
     showToast(`已载入规则文档「${file.name}」，点击「保存全局阶段与配置」即可发布到首页`);
   };
 
@@ -465,6 +467,18 @@ export function AdminPage() {
                 />
                 <button
                   type="button"
+                  onClick={() => setRulesPreview((v) => !v)}
+                  disabled={!editRules.rules_markdown}
+                  className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-medium disabled:opacity-40 ${
+                    rulesPreview
+                      ? 'border-brand-border bg-brand-soft text-brand'
+                      : 'border-border bg-surface-soft text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  <Eye className="h-3.5 w-3.5" /> {rulesPreview ? '返回编辑' : '预览效果'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => rulesFileRef.current?.click()}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand hover:opacity-90"
                 >
@@ -493,29 +507,36 @@ export function AdminPage() {
               </div>
             </div>
 
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setRulesDragOver(true);
-              }}
-              onDragLeave={() => setRulesDragOver(false)}
-              onDrop={async (e) => {
-                e.preventDefault();
-                setRulesDragOver(false);
-                const f = e.dataTransfer.files?.[0];
-                if (f) await loadRulesMarkdownFile(f);
-              }}
-              className={`rounded-2xl transition-all ${
-                rulesDragOver ? 'ring-2 ring-brand ring-offset-2' : ''
-              }`}
-            >
-              <ContestMarkdownEditor
-                value={editRules.rules_markdown || ''}
-                onChange={(next) => setEditRules({ ...editRules, rules_markdown: next })}
-                title={`${editRules.edition} 赛事规则与说明`}
-                editorUrl={editRules.editor_url}
-              />
-            </div>
+            {rulesPreview ? (
+              <div className="min-h-[240px] rounded-xl border border-border bg-surface/50 p-5">
+                <HexMarkdownPreview markdown={editRules.rules_markdown || ''} />
+              </div>
+            ) : (
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setRulesDragOver(true);
+                }}
+                onDragLeave={() => setRulesDragOver(false)}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  setRulesDragOver(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) await loadRulesMarkdownFile(f);
+                }}
+                className={`rounded-xl transition-all ${
+                  rulesDragOver ? 'ring-2 ring-brand ring-offset-2' : ''
+                }`}
+              >
+                <textarea
+                  rows={10}
+                  value={editRules.rules_markdown || ''}
+                  onChange={(e) => setEditRules({ ...editRules, rules_markdown: e.target.value })}
+                  placeholder="直接拖入 .md 规则文件或在此粘贴 Markdown 内容（留空则首页显示默认规则卡片）…"
+                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 font-mono text-xs leading-relaxed text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end pt-2 border-t border-border">
@@ -661,7 +682,7 @@ export function AdminPage() {
                           : 'bg-surface-soft text-ink-faint'
                       }`}
                     >
-                      {idRow.qq_bound ? '已绑群' : '未绑群'}
+                      {idRow.qq_bound ? '已绑 QQ' : '未绑 QQ'}
                     </span>
                   </td>
                   <td className="py-2.5 pr-3 font-mono text-ink-muted">

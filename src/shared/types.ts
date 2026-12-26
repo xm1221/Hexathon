@@ -159,6 +159,8 @@ export interface PublicScoreItem {
 
 export interface PublicEntryDetail extends PublicEntrySummary {
   doc_markdown: string | null;
+  spell_code: string | null;
+  spell_filename: string;
   body_hidden: boolean;
   is_author?: boolean;
   my_score?: {
