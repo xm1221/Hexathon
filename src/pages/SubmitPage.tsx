@@ -449,7 +449,7 @@ export function SubmitPage() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-soft px-2.5 py-1.5 text-xs text-ink-muted hover:border-brand-border hover:text-brand"
                   >
-                    去 hexcasting.cn/editor 编写 <ExternalLink className="h-3 w-3" />
+                    打开编辑器 <ExternalLink className="h-3 w-3" />
                   </a>
                   <button
                     type="button"

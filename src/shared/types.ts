@@ -58,6 +58,25 @@ export const EnvManifestSchema = z
 export type AddonItem = z.infer<typeof AddonItemSchema>;
 export type EnvManifest = z.infer<typeof EnvManifestSchema>;
 
+export const DEFAULT_HOME_MARKDOWN = `# Hex Casting 社区法术与文档大赛
+
+> 首期主题：**anything cool**
+
+用一段酷炫的咒法设计与一篇清晰易懂的讲解文档参赛。入选作品将直接收录进 [hexcasting.cn](https://hexcasting.cn/)，群头衔等奖励凭凭证卡自助核验领取。
+
+## 参赛方式
+
+1. 前往 [投稿页](/submit) 手绘或随机生成 **8 个及以上图案** 作为图案密钥，下载凭证卡 PNG 妥善保存。
+2. 上传作品名称、Markdown 讲解文档与法术文件（\`.txt\` / \`.hexparse\`），截稿前可随时重新上传修改。
+3. 评议期在作品页绑定 QQ 号（在主群发送 \`@小羊毛团 /绑定 <绑定码>\`）即可参与打分。
+
+## 评议与计分
+
+- **角色权重**：特邀评委 50% · 参赛选手 30% · 社区群友 20%
+- **双维度打分**：法术设计 60% + 文档可读性 40%（1–10 分，允许自评）
+- **防偏置**：同组满 5 票自动去掉一个最高分和最低分，评议期隐藏实时分数
+`;
+
 export const ContestRulesSchema = z.object({
   edition: z.string().default('Hexathon #1'),
   title: z.string().default('Hex Casting 社区法术与文档大赛'),
@@ -84,7 +103,7 @@ export const ContestRulesSchema = z.object({
   bot_mention_hint: z.string().default('@小羊毛团 /绑定'),
   editor_url: z.string().default('https://hexcasting.cn/editor/'),
   site_url: z.string().default('https://contest.hexcasting.cn'),
-  rules_markdown: z.string().max(100_000).default(''),
+  rules_markdown: z.string().max(100_000).default(DEFAULT_HOME_MARKDOWN),
 });
 
 export type ContestRules = z.infer<typeof ContestRulesSchema>;

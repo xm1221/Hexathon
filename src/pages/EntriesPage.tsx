@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import {
   REVIEW_STATUS_LABELS,
-  ROLE_LABELS,
   type ContestPhase,
   type PublicEntrySummary,
 } from '../shared/types';
@@ -162,10 +161,7 @@ export function EntriesPage() {
                 </div>
 
                 <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-ink-muted">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-semibold text-ink truncate">{entry.author_nickname}</span>
-                    <span className="text-ink-faint">· {ROLE_LABELS[entry.author_role]}</span>
-                  </div>
+                  <span className="font-semibold text-ink truncate">{entry.author_nickname}</span>
                   {(phase === 'VOTING' || phase === 'ARCHIVED') && (
                     <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
                       <MessageSquare className="h-3.5 w-3.5" />

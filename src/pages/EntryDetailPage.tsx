@@ -262,9 +262,7 @@ export function EntryDetailPage() {
             {entry.summary && <p className="text-sm text-ink-muted">{entry.summary}</p>}
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted pt-1">
-              <span>
-                <strong className="text-ink">{entry.author_nickname}</strong> · {ROLE_LABELS[entry.author_role]}
-              </span>
+              <span className="font-semibold text-ink">{entry.author_nickname}</span>
               {(phase === 'VOTING' || phase === 'ARCHIVED') && (
                 <span className="inline-flex items-center gap-1 tabular-nums">
                   <MessageSquare className="h-3.5 w-3.5" /> {entry.review_count} 评

@@ -20,6 +20,7 @@ import { parseFrontmatterMarkdown } from '../lib/frontmatter';
 import { HexMarkdownPreview } from '../components/HexMarkdownPreview';
 import {
   CONTEST_PHASES,
+  DEFAULT_HOME_MARKDOWN,
   PHASE_LABELS,
   REVIEW_STATUS_LABELS,
   ROLE_LABELS,
@@ -78,7 +79,10 @@ export function AdminPage() {
       const data = await fetchAdminOverview(secretToUse);
       setOverview(data);
       setEditPhase(data.phase);
-      setEditRules(data.rules);
+      setEditRules({
+        ...data.rules,
+        rules_markdown: data.rules.rules_markdown?.trim() || DEFAULT_HOME_MARKDOWN,
+      });
       const notes: Record<number, string> = {};
       for (const e of data.entries) notes[e.id] = e.review_note || '';
       setReviewNotes(notes);
@@ -447,10 +451,10 @@ export function AdminPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
-                  <FileText className="h-4 w-4 text-brand" /> 比赛规则与公告文档（Markdown）
+                  <FileText className="h-4 w-4 text-brand" /> 首页内容与比赛规则（Markdown）
                 </h3>
                 <p className="text-xs text-ink-muted mt-0.5">
-                  上传 .md 文件或直接在线编辑，保存后将替代首页默认规则区直接渲染（支持原生咒法图案语法）。留空则使用默认规则卡片。
+                  首页正文完全由这份 Markdown 控制，支持上传/拖放 .md 文件及原生咒法图案渲染。
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -497,10 +501,12 @@ export function AdminPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setEditRules({ ...editRules, rules_markdown: '' })}
+                      onClick={() =>
+                        setEditRules({ ...editRules, rules_markdown: DEFAULT_HOME_MARKDOWN })
+                      }
                       className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-soft px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-rose-500"
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> 恢复默认
+                      <Trash2 className="h-3.5 w-3.5" /> 重置模板
                     </button>
                   </>
                 )}
