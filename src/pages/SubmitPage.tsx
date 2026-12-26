@@ -13,6 +13,7 @@ import {
   FileCode2,
   FileText,
   Loader2,
+  RotateCcw,
   Save,
   ShieldCheck,
   Upload,
@@ -27,6 +28,68 @@ import { SecretInputBox } from '../components/SecretInputBox';
 import { SigilMatrix } from '../components/SigilMatrix';
 import { TurnstileWidget } from '../components/TurnstileWidget';
 import { HexMarkdownPreview } from '../components/HexMarkdownPreview';
+
+const MAX_DOC_CHARS = 120_000;
+
+interface LocalDraft {
+  title: string;
+  summary: string;
+  docMarkdown: string;
+  docFilename: string;
+  spellCode: string;
+  spellFilename: string;
+}
+
+function cardSavedKey(sigil: string): string {
+  return `hexathon-card-saved-${sigil}`;
+}
+
+function draftKey(sigil: string): string {
+  return `hexathon-draft-${sigil}`;
+}
+
+function readCardSaved(sigil: string): boolean {
+  try {
+    return localStorage.getItem(cardSavedKey(sigil)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markCardSaved(sigil: string) {
+  try {
+    localStorage.setItem(cardSavedKey(sigil), '1');
+  } catch {
+    // ignore
+  }
+}
+
+function readDraft(sigil: string): LocalDraft | null {
+  try {
+    const raw = localStorage.getItem(draftKey(sigil));
+    if (!raw) return null;
+    return JSON.parse(raw) as LocalDraft;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(sigil: string, draft: LocalDraft) {
+  try {
+    if (
+      !draft.title.trim() &&
+      !draft.summary.trim() &&
+      !draft.docMarkdown.trim() &&
+      !draft.spellCode.trim()
+    ) {
+      localStorage.removeItem(draftKey(sigil));
+    } else {
+      localStorage.setItem(draftKey(sigil), JSON.stringify(draft));
+    }
+  } catch {
+    // ignore
+  }
+}
 
 export function SubmitPage() {
   const {
@@ -46,16 +109,19 @@ export function SubmitPage() {
   const siteKey = config?.turnstile_site_key || '';
 
   const [authTab, setAuthTab] = useState<'new' | 'unlock'>('new');
-  const [draftSecret, setDraftSecret] = useState('');
-  const [acknowledged, setAcknowledged] = useState(false);
+  const [draftSecret, setDraftSecret] = useState(() => (secret && !identity ? secret : ''));
+  const [authToken, setAuthToken] = useState('');
+  const [authReset, setAuthReset] = useState(0);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
 
   const [sigilOpen, setSigilOpen] = useState(false);
   const [cardBusy, setCardBusy] = useState(false);
   const [cardNotice, setCardNotice] = useState('');
+  const [cardSaved, setCardSaved] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
 
-  // 投稿表单：作品名、简介、环境、Markdown 文档、法术文件 (.txt / .hexparse)
+  // 投稿表单：作品名、简介、Markdown 文档、法术文件 (.txt / .hexparse)
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
   const [docMarkdown, setDocMarkdown] = useState('');
@@ -68,6 +134,7 @@ export function SubmitPage() {
   const [spellPreview, setSpellPreview] = useState(false);
   const [spellDragOver, setSpellDragOver] = useState(false);
 
+  const [draftRestored, setDraftRestored] = useState(false);
   const [submitToken, setSubmitToken] = useState('');
   const [submitReset, setSubmitReset] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -75,16 +142,64 @@ export function SubmitPage() {
 
   const mdFileRef = useRef<HTMLInputElement | null>(null);
   const spellFileRef = useRef<HTMLInputElement | null>(null);
+  const hydratedSigilRef = useRef('');
 
   useEffect(() => {
+    if (!identity) {
+      hydratedSigilRef.current = '';
+      setCardSaved(false);
+      setAcknowledged(false);
+      setDraftRestored(false);
+      return;
+    }
+    const sigil = identity.public_sigil_32;
+    const saved = readCardSaved(sigil);
+    setCardSaved(saved);
+    if (saved || myEntry) setAcknowledged(true);
+
     if (myEntry) {
+      hydratedSigilRef.current = sigil;
       setTitle(myEntry.title);
       setSummary(myEntry.summary);
       setDocMarkdown(myEntry.doc_markdown);
       setSpellCode(myEntry.spell_code || '');
       setSpellFilename(myEntry.spell_filename || '');
+      setDraftRestored(false);
+    } else if (hydratedSigilRef.current !== sigil) {
+      hydratedSigilRef.current = sigil;
+      const local = readDraft(sigil);
+      if (local) {
+        setTitle(local.title || '');
+        setSummary(local.summary || '');
+        setDocMarkdown(local.docMarkdown || '');
+        setDocFilename(local.docFilename || '');
+        setSpellCode(local.spellCode || '');
+        setSpellFilename(local.spellFilename || '');
+        setDraftRestored(true);
+      } else {
+        setTitle('');
+        setSummary('');
+        setDocMarkdown('');
+        setDocFilename('');
+        setSpellCode('');
+        setSpellFilename('');
+        setDraftRestored(false);
+      }
     }
-  }, [myEntry]);
+  }, [identity, myEntry]);
+
+  // 自动暂存草稿到本地（仅在尚未提交过或正在编辑未锁定作品时）
+  useEffect(() => {
+    if (!identity || myEntry || phase === 'VOTING' || phase === 'ARCHIVED') return;
+    writeDraft(identity.public_sigil_32, {
+      title,
+      summary,
+      docMarkdown,
+      docFilename,
+      spellCode,
+      spellFilename,
+    });
+  }, [identity, myEntry, phase, title, summary, docMarkdown, docFilename, spellCode, spellFilename]);
 
   const parsedDraft = useMemo(() => parsePatternSecretInput(draftSecret), [draftSecret]);
 
@@ -94,15 +209,12 @@ export function SubmitPage() {
       setAuthError(parsedDraft.error);
       return;
     }
-    if (!acknowledged) {
-      setAuthError('请先勾选保存密钥的确认项');
-      return;
-    }
     setAuthBusy(true);
     try {
-      const res = await previewPatternSecret(parsedDraft.canonical);
+      const res = await previewPatternSecret(parsedDraft.canonical, authToken || undefined);
+      setAuthReset((n) => n + 1);
       if (res.exists) {
-        setBoundSession(parsedDraft.canonical, res.identity);
+        setBoundSession(parsedDraft.canonical, res.identity, res.session_token);
         setMyEntry(res.entry);
         setReviewsGiven(res.reviews_given);
       } else {
@@ -120,6 +232,7 @@ export function SubmitPage() {
       }
     } catch (e) {
       setAuthError(e instanceof Error ? e.message : '初始化失败');
+      setAuthReset((n) => n + 1);
     } finally {
       setAuthBusy(false);
     }
@@ -135,9 +248,11 @@ export function SubmitPage() {
     }
     setAuthBusy(true);
     try {
-      await unlock(p.canonical);
+      await unlock(p.canonical, authToken || undefined);
+      setAuthReset((n) => n + 1);
     } catch (e) {
       setAuthError(e instanceof Error ? e.message : '登录失败');
+      setAuthReset((n) => n + 1);
     } finally {
       setAuthBusy(false);
     }
@@ -154,7 +269,7 @@ export function SubmitPage() {
         edition: rules?.edition || 'Hexathon #1',
         theme: rules?.theme || 'anything cool',
         nickname: identity.nickname,
-        roleLabel: ROLE_LABELS[identity.role],
+        roleLabel: identity.id === 0 ? '待提交' : ROLE_LABELS[identity.role],
         canonicalSecret: p.canonical,
         patterns: p.patterns,
         publicSigil32: identity.public_sigil_32,
@@ -166,6 +281,9 @@ export function SubmitPage() {
       a.download = `hexathon-card-${safeName || identity.public_sigil_32.slice(0, 8)}.png`;
       a.click();
       URL.revokeObjectURL(url);
+      markCardSaved(identity.public_sigil_32);
+      setCardSaved(true);
+      setAcknowledged(true);
       setCardNotice('凭证卡已保存，请妥善保管并勿发到群聊。');
     } catch (e) {
       setCardNotice(e instanceof Error ? e.message : '生成凭证卡失败');
@@ -189,10 +307,33 @@ export function SubmitPage() {
     setSpellFilename(file.name);
   };
 
+  const clearLocalDraft = () => {
+    if (!identity) return;
+    try {
+      localStorage.removeItem(draftKey(identity.public_sigil_32));
+    } catch {
+      // ignore
+    }
+    setTitle('');
+    setSummary('');
+    setDocMarkdown('');
+    setDocFilename('');
+    setSpellCode('');
+    setSpellFilename('');
+    setDraftRestored(false);
+  };
+
   const handleSaveEntry = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaveMsg(null);
     if (!secret || !identity) return;
+    if (!myEntry && !cardSaved && !acknowledged) {
+      setSaveMsg({
+        ok: false,
+        text: '提交前请先下载凭证卡 PNG 或勾选保存确认项。',
+      });
+      return;
+    }
     setSaving(true);
     try {
       const res = await saveMyEntry({
@@ -204,12 +345,20 @@ export function SubmitPage() {
         spell_filename: spellFilename,
         turnstile_token: submitToken || undefined,
       });
-      setBoundSession(secret, res.identity);
+      try {
+        localStorage.removeItem(draftKey(res.identity.public_sigil_32));
+      } catch {
+        // ignore
+      }
+      setDraftRestored(false);
+      setBoundSession(secret, res.identity, res.session_token);
       setMyEntry(res.entry);
       setSubmitReset((n) => n + 1);
       setSaveMsg({
         ok: true,
-        text: '作品已保存！请记得下载凭证卡 PNG，截稿前可随时重新上传修改。',
+        text: cardSaved
+          ? '作品已保存！截稿前可随时重新上传修改。'
+          : '作品已保存！请务必点击上方「下载凭证卡 PNG」，截稿前可随时修改。',
       });
       void refreshConfig();
     } catch (err) {
@@ -224,6 +373,7 @@ export function SubmitPage() {
   };
 
   const isLocked = phase === 'VOTING' || phase === 'ARCHIVED';
+  const needCardConfirm = !myEntry && !cardSaved;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
@@ -250,6 +400,7 @@ export function SubmitPage() {
               onClick={() => {
                 setAuthTab('new');
                 setAuthError('');
+                setAuthReset((n) => n + 1);
               }}
               className={`rounded-lg px-4 py-1.5 font-semibold transition-colors ${
                 authTab === 'new'
@@ -264,6 +415,7 @@ export function SubmitPage() {
               onClick={() => {
                 setAuthTab('unlock');
                 setAuthError('');
+                setAuthReset((n) => n + 1);
               }}
               className={`rounded-lg px-4 py-1.5 font-semibold transition-colors ${
                 authTab === 'unlock'
@@ -282,49 +434,15 @@ export function SubmitPage() {
             defaultMode={authTab === 'new' ? 'draw' : 'png'}
             allowGenerate={authTab === 'new'}
             onPngLoaded={(meta) => {
-              if (authTab === 'unlock') {
+              if (authTab === 'unlock' && (!siteKey || authToken)) {
                 void handleUnlock(meta.secret);
               }
             }}
           />
 
-          {authTab === 'new' ? (
-            <div className="space-y-4">
-              <label className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm text-amber-900 dark:text-amber-200 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={acknowledged}
-                  onChange={(e) => setAcknowledged(e.target.checked)}
-                  className="mt-1 h-4 w-4 rounded accent-brand"
-                />
-                <span>
-                  我已保存凭证卡或图案密钥，知晓丢失后无法找回且主办方有合法理由不发奖品
-                </span>
-              </label>
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  disabled={authBusy || !parsedDraft.ok || !acknowledged}
-                  onClick={handleEnterWorkspace}
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-45 transition-colors"
-                >
-                  {authBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-                  进入投稿
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={authBusy || !parsedDraft.ok}
-                onClick={() => void handleUnlock()}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-45"
-              >
-                {authBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                登录
-              </button>
+          {authTab === 'new' && (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+              图案密钥是你的唯一凭证，丢失后无法找回。点击「进入投稿」后即可生成并下载防丢凭证卡 PNG。
             </div>
           )}
 
@@ -334,6 +452,35 @@ export function SubmitPage() {
               <span>{authError}</span>
             </div>
           )}
+
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <TurnstileWidget
+              siteKey={siteKey}
+              onToken={setAuthToken}
+              resetSignal={authReset}
+            />
+            {authTab === 'new' ? (
+              <button
+                type="button"
+                disabled={authBusy || !parsedDraft.ok}
+                onClick={handleEnterWorkspace}
+                className="ml-auto inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-45 transition-colors"
+              >
+                {authBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                进入投稿
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={authBusy || !parsedDraft.ok}
+                onClick={() => void handleUnlock()}
+                className="ml-auto inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-45"
+              >
+                {authBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                登录
+              </button>
+            )}
+          </div>
         </section>
       )}
 
@@ -345,7 +492,7 @@ export function SubmitPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-base font-bold text-ink">{identity.nickname}</span>
                 <span className="rounded-full border border-brand-border bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
-                  {ROLE_LABELS[identity.role]}
+                  {identity.id === 0 ? '待提交' : ROLE_LABELS[identity.role]}
                 </span>
                 {myEntry && (
                   <span className="rounded-full border border-border bg-surface-soft px-2.5 py-0.5 text-xs text-ink-muted">
@@ -369,10 +516,18 @@ export function SubmitPage() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
                 >
                   {cardBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                  下载凭证卡 PNG
+                  {cardSaved ? '重新下载凭证卡 PNG' : '下载凭证卡 PNG'}
                 </button>
               </div>
             </div>
+
+            {!cardSaved && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+                <span>
+                  请立即下载凭证卡 PNG：当前会话仅缓存在本浏览器，换设备或清缓存后只能凭凭证卡或图案密钥恢复，丢失无法找回。
+                </span>
+              </div>
+            )}
 
             {cardNotice && (
               <p className="text-xs text-emerald-600 dark:text-emerald-400">{cardNotice}</p>
@@ -384,12 +539,24 @@ export function SubmitPage() {
           <form onSubmit={handleSaveEntry} className="space-y-5">
             {phase === 'PREP' && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200">
-                当前为筹备期，可先下载凭证卡并准备文档，开赛进入投稿期后开放提交。
+                当前为筹备期，可先下载凭证卡并起草文档（内容自动暂存本机），开赛进入投稿期后开放提交。
               </div>
             )}
             {isLocked && (
               <div className="rounded-xl border border-border bg-surface-soft px-4 py-2.5 text-xs text-ink-muted">
                 已截稿，作品当前为只读状态。
+              </div>
+            )}
+            {!myEntry && !isLocked && (draftRestored || title || docMarkdown || spellCode) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-soft/70 px-4 py-2 text-xs text-ink-muted">
+                <span>{draftRestored ? '已恢复上次未提交的本地草稿。' : '输入内容已自动暂存到本机浏览器。'}</span>
+                <button
+                  type="button"
+                  onClick={clearLocalDraft}
+                  className="inline-flex items-center gap-1 text-ink-muted hover:text-rose-500"
+                >
+                  <RotateCcw className="h-3 w-3" /> 清空草稿
+                </button>
               </div>
             )}
 
@@ -404,6 +571,7 @@ export function SubmitPage() {
                     id="entry-title"
                     type="text"
                     required
+                    maxLength={100}
                     disabled={isLocked}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -522,6 +690,14 @@ export function SubmitPage() {
                   />
                 </div>
               )}
+
+              <div
+                className={`text-right font-mono text-[11px] tabular-nums ${
+                  docMarkdown.length > MAX_DOC_CHARS ? 'text-rose-500 font-semibold' : 'text-ink-faint'
+                }`}
+              >
+                {docMarkdown.length.toLocaleString()} / {MAX_DOC_CHARS.toLocaleString()}
+              </div>
             </div>
 
             {/* 3. 法术文件（.txt / .hexparse） */}
@@ -608,6 +784,14 @@ export function SubmitPage() {
                   />
                 </div>
               )}
+
+              <div
+                className={`text-right font-mono text-[11px] tabular-nums ${
+                  spellCode.length > MAX_DOC_CHARS ? 'text-rose-500 font-semibold' : 'text-ink-faint'
+                }`}
+              >
+                {spellCode.length.toLocaleString()} / {MAX_DOC_CHARS.toLocaleString()}
+              </div>
             </div>
 
             {saveMsg && (
@@ -628,20 +812,46 @@ export function SubmitPage() {
             )}
 
             {phase === 'SUBMISSION' && (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <TurnstileWidget
-                  siteKey={siteKey}
-                  onToken={setSubmitToken}
-                  resetSignal={submitReset}
-                />
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="ml-auto inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
-                >
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  {myEntry ? '更新作品' : '提交作品'}
-                </button>
+              <div className="space-y-4">
+                {needCardConfirm && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm text-amber-900 dark:text-amber-200">
+                    <label className="flex items-start gap-2.5 cursor-pointer flex-1 min-w-[240px]">
+                      <input
+                        type="checkbox"
+                        checked={acknowledged}
+                        onChange={(e) => setAcknowledged(e.target.checked)}
+                        className="mt-1 h-4 w-4 rounded accent-brand"
+                      />
+                      <span>
+                        我已下载凭证卡或记录图案密钥，知晓丢失后无法找回且主办方有合法理由不发奖品
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={cardBusy}
+                      onClick={handleDownloadCard}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-surface-elevated px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand-border"
+                    >
+                      <Download className="h-3.5 w-3.5" /> 下载凭证卡 PNG
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <TurnstileWidget
+                    siteKey={siteKey}
+                    onToken={setSubmitToken}
+                    resetSignal={submitReset}
+                  />
+                  <button
+                    type="submit"
+                    disabled={saving || (needCardConfirm && !acknowledged)}
+                    className="ml-auto inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+                  >
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                    {myEntry ? '更新作品' : '提交作品'}
+                  </button>
+                </div>
               </div>
             )}
           </form>

@@ -1,26 +1,29 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ContestConfigResponse, PublicIdentity } from '../shared/types';
 import {
+  ApiError,
   fetchConfig,
+  fetchSession,
   previewPatternSecret,
   unlockWithSecret,
   type MyEntryPayload,
 } from './api';
 
 const SECRET_STORAGE_KEY = 'hexathon-pattern-secret';
+const SESSION_TOKEN_KEY = 'hexathon-session-token';
 
-function readCachedSecret(): string {
+function readStorage(key: string): string {
   try {
-    return localStorage.getItem(SECRET_STORAGE_KEY) || '';
+    return localStorage.getItem(key) || '';
   } catch {
     return '';
   }
 }
 
-function writeCachedSecret(val: string) {
+function writeStorage(key: string, val: string) {
   try {
-    if (val) localStorage.setItem(SECRET_STORAGE_KEY, val);
-    else localStorage.removeItem(SECRET_STORAGE_KEY);
+    if (val) localStorage.setItem(key, val);
+    else localStorage.removeItem(key);
   } catch {
     // ignore storage quota / privacy mode errors
   }
@@ -31,15 +34,20 @@ interface SessionContextValue {
   configLoading: boolean;
   refreshConfig: () => Promise<void>;
   secret: string;
+  sessionToken: string;
   identity: PublicIdentity | null;
   myEntry: MyEntryPayload | null;
   reviewsGiven: number;
-  unlock: (rawSecret: string) => Promise<{
+  unlock: (
+    rawSecret: string,
+    turnstileToken?: string,
+  ) => Promise<{
     identity: PublicIdentity;
+    session_token?: string;
     entry: MyEntryPayload | null;
     reviews_given: number;
   }>;
-  setBoundSession: (secret: string, identity: PublicIdentity) => void;
+  setBoundSession: (secret: string, identity: PublicIdentity, sessionToken?: string) => void;
   setMyEntry: (entry: MyEntryPayload | null) => void;
   updateRole: (role: PublicIdentity['role']) => void;
   setReviewsGiven: (count: number) => void;
@@ -51,7 +59,8 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [config, setConfig] = useState<ContestConfigResponse | null>(null);
   const [configLoading, setConfigLoading] = useState(true);
-  const [secret, setSecret] = useState('');
+  const [secret, setSecret] = useState(() => readStorage(SECRET_STORAGE_KEY));
+  const [sessionToken, setSessionToken] = useState(() => readStorage(SESSION_TOKEN_KEY));
   const [identity, setIdentity] = useState<PublicIdentity | null>(null);
   const [myEntry, setMyEntry] = useState<MyEntryPayload | null>(null);
   const [reviewsGiven, setReviewsGiven] = useState(0);
@@ -71,16 +80,49 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     void refreshConfig();
   }, [refreshConfig]);
 
-  // 启动时自动从浏览器 localStorage 恢复缓存的图案密钥与会话
+  // 优先用服务端签名的 session_token 恢复会话（无需 Turnstile 与重复 PBKDF2）
   useEffect(() => {
-    const cached = readCachedSecret();
-    if (!cached) return;
+    const cachedToken = readStorage(SESSION_TOKEN_KEY);
+    const cachedSecret = readStorage(SECRET_STORAGE_KEY);
+    if (!cachedToken) return;
     let alive = true;
-    previewPatternSecret(cached)
+    fetchSession(cachedToken)
       .then((res) => {
         if (!alive) return;
-        setSecret(cached);
+        setSecret(cachedSecret);
+        setSessionToken(cachedToken);
+        setIdentity(res.identity);
+        setMyEntry(res.entry);
+        setReviewsGiven(res.reviews_given);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        if (err instanceof ApiError && err.status === 401) {
+          writeStorage(SESSION_TOKEN_KEY, '');
+          setSessionToken('');
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // 无 session_token 且本地未开启 Turnstile 时，兼容旧缓存自动预览恢复
+  useEffect(() => {
+    if (configLoading || !config || config.turnstile_site_key) return;
+    const cachedToken = readStorage(SESSION_TOKEN_KEY);
+    const cachedSecret = readStorage(SECRET_STORAGE_KEY);
+    if (cachedToken || !cachedSecret || identity) return;
+    let alive = true;
+    previewPatternSecret(cachedSecret)
+      .then((res) => {
+        if (!alive) return;
+        setSecret(cachedSecret);
         if (res.exists) {
+          if (res.session_token) {
+            writeStorage(SESSION_TOKEN_KEY, res.session_token);
+            setSessionToken(res.session_token);
+          }
           setIdentity(res.identity);
           setMyEntry(res.entry);
           setReviewsGiven(res.reviews_given);
@@ -98,38 +140,53 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           setReviewsGiven(0);
         }
       })
-      .catch(() => {
-        // 缓存密钥无效时静默清理
-        if (alive) writeCachedSecret('');
+      .catch((err) => {
+        if (alive && err instanceof ApiError && (err.status === 400 || err.status === 401)) {
+          writeStorage(SECRET_STORAGE_KEY, '');
+          setSecret('');
+        }
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [configLoading, config, identity]);
 
-  const unlock = useCallback(async (rawSecret: string) => {
-    const res = await unlockWithSecret(rawSecret);
-    writeCachedSecret(rawSecret);
+  const unlock = useCallback(async (rawSecret: string, turnstileToken?: string) => {
+    const res = await unlockWithSecret(rawSecret, turnstileToken);
+    writeStorage(SECRET_STORAGE_KEY, rawSecret);
     setSecret(rawSecret);
+    if (res.session_token) {
+      writeStorage(SESSION_TOKEN_KEY, res.session_token);
+      setSessionToken(res.session_token);
+    }
     setIdentity(res.identity);
     setMyEntry(res.entry);
     setReviewsGiven(res.reviews_given);
     return res;
   }, []);
 
-  const setBoundSession = useCallback((nextSecret: string, nextIdentity: PublicIdentity) => {
-    writeCachedSecret(nextSecret);
-    setSecret(nextSecret);
-    setIdentity(nextIdentity);
-  }, []);
+  const setBoundSession = useCallback(
+    (nextSecret: string, nextIdentity: PublicIdentity, nextSessionToken?: string) => {
+      writeStorage(SECRET_STORAGE_KEY, nextSecret);
+      setSecret(nextSecret);
+      if (nextSessionToken !== undefined) {
+        writeStorage(SESSION_TOKEN_KEY, nextSessionToken);
+        setSessionToken(nextSessionToken);
+      }
+      setIdentity(nextIdentity);
+    },
+    [],
+  );
 
   const updateRole = useCallback((role: PublicIdentity['role']) => {
     setIdentity((prev) => (prev ? { ...prev, role } : prev));
   }, []);
 
   const logout = useCallback(() => {
-    writeCachedSecret('');
+    writeStorage(SECRET_STORAGE_KEY, '');
+    writeStorage(SESSION_TOKEN_KEY, '');
     setSecret('');
+    setSessionToken('');
     setIdentity(null);
     setMyEntry(null);
     setReviewsGiven(0);
@@ -142,6 +199,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         configLoading,
         refreshConfig,
         secret,
+        sessionToken,
         identity,
         myEntry,
         reviewsGiven,

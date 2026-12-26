@@ -16,11 +16,12 @@ import { useSession } from '../lib/session';
 import { SigilMatrix } from '../components/SigilMatrix';
 
 export function EntriesPage() {
-  const { secret, config } = useSession();
+  const { secret, sessionToken, config } = useSession();
   const [q, setQ] = useState('');
   const [phase, setPhase] = useState<ContestPhase>(config?.phase ?? 'PREP');
   const [entries, setEntries] = useState<PublicEntrySummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -28,11 +29,15 @@ export function EntriesPage() {
     setLoading(true);
     setError('');
     const timer = setTimeout(() => {
-      fetchEntries({ q: q.trim() }, secret || undefined)
+      fetchEntries(
+        { q: q.trim() },
+        sessionToken || secret ? { sessionToken, secret } : undefined,
+      )
         .then((res) => {
           if (!alive) return;
           setPhase(res.phase);
           setEntries(res.entries);
+          setHasLoaded(true);
         })
         .catch((e) => {
           if (!alive) return;
@@ -46,7 +51,7 @@ export function EntriesPage() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [q, secret]);
+  }, [q, secret, sessionToken]);
 
   const subtitle =
     phase === 'SUBMISSION'
@@ -74,8 +79,11 @@ export function EntriesPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="搜索标题或作者"
-            className="w-56 rounded-xl border border-border bg-surface-elevated pl-9 pr-3 py-2 text-xs text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+            className="w-56 rounded-xl border border-border bg-surface-elevated pl-9 pr-8 py-2 text-xs text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
           />
+          {loading && hasLoaded && (
+            <Loader2 className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-brand" />
+          )}
         </div>
       </div>
 
@@ -85,7 +93,7 @@ export function EntriesPage() {
         </div>
       )}
 
-      {loading ? (
+      {loading && !hasLoaded ? (
         <div className="flex items-center justify-center py-20 text-ink-muted gap-2">
           <Loader2 className="h-5 w-5 animate-spin text-brand" />
           <span className="text-sm">加载中…</span>

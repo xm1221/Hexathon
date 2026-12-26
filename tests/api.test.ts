@@ -354,4 +354,132 @@ describe('Hexathon full 4-phase API lifecycle', () => {
     });
     expect(okScore.status).toBe(200);
   });
+
+  it('enforces security invariants: salt required, Turnstile on auth, pending review lock, signed session, safe URLs', async () => {
+    // 1. 缺少 CONTEST_SALT 时直接报错，不回退到默认盐
+    const noSaltEnv: Env = { DB: createMockD1(), ADMIN_SECRET: 'adm' };
+    const noSaltRes = await callApi(noSaltEnv, 'POST', '/api/auth/preview', { secret: SECRET_A });
+    expect(noSaltRes.status).toBe(500);
+
+    // 2. 配置 TURNSTILE_SECRET_KEY 时，/auth/preview 和 /auth/unlock 必须拒绝空 token
+    const tsEnv = { ...createEnv(), TURNSTILE_SECRET_KEY: 'real-turnstile-secret' };
+    const previewNoTs = await callApi(tsEnv, 'POST', '/api/auth/preview', { secret: SECRET_A });
+    expect(previewNoTs.status).toBe(403);
+    const unlockNoTs = await callApi(tsEnv, 'POST', '/api/auth/unlock', { secret: SECRET_A });
+    expect(unlockNoTs.status).toBe(403);
+
+    // 3. 管理员设为 pending 后，作者改稿不能自动变回 approved
+    const env = createEnv();
+    await callApi(
+      env,
+      'PATCH',
+      '/api/admin/config',
+      { phase: 'SUBMISSION' },
+      { 'X-Admin-Secret': 'admin-secret-456' },
+    );
+    const created = await callApi(env, 'PUT', '/api/entries/mine', {
+      secret: SECRET_A,
+      title: '初始作品',
+      summary: '摘要',
+      doc_markdown: '这是一段合法的参赛作品说明文档。',
+    });
+    expect(created.status).toBe(200);
+    const sessionToken = created.json.session_token as string;
+    expect(typeof sessionToken).toBe('string');
+    const entryId = created.json.entry.id;
+
+    // 签名 session_token 可用于 /auth/session 和隐藏正文预览，篡改后失效
+    const sessionOk = await callApi(env, 'GET', '/api/auth/session', undefined, {
+      'X-Hex-Session': sessionToken,
+    });
+    expect(sessionOk.status).toBe(200);
+    expect(sessionOk.json.entry.id).toBe(entryId);
+
+    const detailWithSession = await callApi(env, 'GET', `/api/entries/${entryId}`, undefined, {
+      'X-Hex-Session': sessionToken,
+    });
+    expect(detailWithSession.json.entry.body_hidden).toBe(false);
+
+    const badSession = await callApi(env, 'GET', '/api/auth/session', undefined, {
+      'X-Hex-Session': `${sessionToken}tampered`,
+    });
+    expect(badSession.status).toBe(401);
+
+    // 管理员改为 pending，再由作者更新作品，仍应保持 pending
+    await callApi(
+      env,
+      'PATCH',
+      `/api/admin/entries/${entryId}/review`,
+      { review_status: 'pending', review_note: '待复核' },
+      { 'X-Admin-Secret': 'admin-secret-456' },
+    );
+    const edited = await callApi(env, 'PUT', '/api/entries/mine', {
+      secret: SECRET_A,
+      title: '修改后的标题',
+      summary: '摘要',
+      doc_markdown: '修改后的说明文档，不应自动跳过审核。',
+    });
+    expect(edited.status).toBe(200);
+    expect(edited.json.entry.review_status).toBe('pending');
+
+    // 4. 拒绝 javascript: URL 注入
+    const badAddon = await callApi(env, 'PUT', '/api/entries/mine', {
+      secret: SECRET_B,
+      title: '恶意链接测试',
+      summary: '',
+      doc_markdown: '测试非法附属链接。',
+      env_manifest: {
+        is_vanilla: false,
+        mc_version: '1.20.1',
+        loader: 'Fabric',
+        addons: [{ name: 'Bad', version: '1.0', release_url: 'javascript:alert(1)' }],
+      },
+    });
+    expect(badAddon.status).toBe(400);
+
+    // 5. /auth/bind-status 不应向未持 poll_token 的公开短码查询者泄露 session_token
+    const bindReq = await callApi(env, 'POST', '/api/auth/bind-code', { secret: SECRET_A });
+    expect(bindReq.status).toBe(200);
+    expect(bindReq.json.already_bound).toBe(false);
+    const bindCode = bindReq.json.code as string;
+    const pollToken = bindReq.json.poll_token as string;
+    expect(typeof pollToken).toBe('string');
+
+    const botBindRes = await callApi(
+      env,
+      'POST',
+      '/api/bot/bind',
+      { code: bindCode, user_openid: 'USER_SEC_TEST', group_openid: 'GROUP_MAIN', nickname: '安全测试' },
+      { 'X-Bot-Secret': 'bot-secret-123' },
+    );
+    expect(botBindRes.status).toBe(200);
+
+    // 围观者只拿着群里看到的短码查询：不得下发 session_token
+    const bystanderPoll = await callApi(env, 'GET', `/api/auth/bind-status?code=${bindCode}`);
+    expect(bystanderPoll.status).toBe(200);
+    expect(bystanderPoll.json.status).toBe('completed');
+    expect(bystanderPoll.json.session_token).toBeUndefined();
+
+    // 伪造 poll_token：不得下发 session_token
+    const forgedPoll = await callApi(env, 'GET', `/api/auth/bind-status?code=${bindCode}`, undefined, {
+      'X-Hex-Bind-Poll': `${pollToken}x`,
+    });
+    expect(forgedPoll.status).toBe(200);
+    expect(forgedPoll.json.session_token).toBeUndefined();
+
+    // 持有正确 poll_token 的原浏览器：返回有效 session_token 与已有作品
+    const ownerPoll = await callApi(env, 'GET', `/api/auth/bind-status?code=${bindCode}`, undefined, {
+      'X-Hex-Bind-Poll': pollToken,
+    });
+    expect(ownerPoll.status).toBe(200);
+    expect(typeof ownerPoll.json.session_token).toBe('string');
+    expect(ownerPoll.json.entry.id).toBe(entryId);
+
+    // 6. 已绑定密钥再次请求 /auth/bind-code 直接返回 session_token，无需二次 /auth/unlock
+    const alreadyBound = await callApi(env, 'POST', '/api/auth/bind-code', { secret: SECRET_A });
+    expect(alreadyBound.status).toBe(200);
+    expect(alreadyBound.json.already_bound).toBe(true);
+    expect(typeof alreadyBound.json.session_token).toBe('string');
+    expect(alreadyBound.json.entry.id).toBe(entryId);
+  });
 });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -24,12 +24,14 @@ import {
   type PublicEntryDetail,
   type UserRole,
 } from '../shared/types';
+import { parsePatternSecretInput } from '../shared/patternAuth';
 import {
   fetchEntryDetail,
   pollBindStatus,
   requestBindCode,
   submitEntryScore,
 } from '../lib/api';
+import { generateCredentialCardPng } from '../lib/credentialCard';
 import { useSession } from '../lib/session';
 import { SigilMatrix } from '../components/SigilMatrix';
 import { HexMarkdownPreview } from '../components/HexMarkdownPreview';
@@ -38,10 +40,26 @@ import { TurnstileWidget } from '../components/TurnstileWidget';
 
 const ROLES_ORDER: readonly UserRole[] = ['judge', 'contestant', 'member'];
 
+function formatMmSs(expiresAtIso: string): string {
+  const sec = Math.max(0, Math.floor((new Date(expiresAtIso).getTime() - Date.now()) / 1000));
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
 export function EntryDetailPage() {
   const { id } = useParams();
   const entryId = Number(id);
-  const { config, secret, identity, unlock, setBoundSession, setReviewsGiven } = useSession();
+  const {
+    config,
+    secret,
+    sessionToken,
+    identity,
+    unlock,
+    setBoundSession,
+    setMyEntry,
+    setReviewsGiven,
+  } = useSession();
 
   const [phase, setPhase] = useState<ContestPhase>(config?.phase ?? 'PREP');
   const [entry, setEntry] = useState<PublicEntryDetail | null>(null);
@@ -53,13 +71,23 @@ export function EntryDetailPage() {
   const [inlineSecret, setInlineSecret] = useState('');
   const [unlockErr, setUnlockErr] = useState('');
   const [unlockBusy, setUnlockBusy] = useState(false);
+  const [loginToken, setLoginToken] = useState('');
+  const [loginReset, setLoginReset] = useState(0);
   const [bindToken, setBindToken] = useState('');
   const [bindReset, setBindReset] = useState(0);
   const [pendingBind, setPendingBind] = useState<{
     code: string;
+    poll_token: string;
     bind_command: string;
+    expires_at: string;
     secret: string;
   } | null>(null);
+  const prevSecretRef = useRef(secret);
+  const [, setBindTick] = useState(0);
+  const [cardSaved, setCardSaved] = useState(false);
+  const [cardBusy, setCardBusy] = useState(false);
+  const [justBoundNotice, setJustBoundNotice] = useState(false);
+
   const [copiedCmd, setCopiedCmd] = useState(false);
   const [copiedSpell, setCopiedSpell] = useState(false);
   const [showRawSpell, setShowRawSpell] = useState(false);
@@ -72,6 +100,20 @@ export function EntryDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [scoreMsg, setScoreMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const siteKey = config?.turnstile_site_key || '';
+
+  useEffect(() => {
+    if (!identity) {
+      setCardSaved(false);
+      return;
+    }
+    try {
+      setCardSaved(localStorage.getItem(`hexathon-card-saved-${identity.public_sigil_32}`) === '1');
+    } catch {
+      setCardSaved(false);
+    }
+  }, [identity]);
+
   const load = async () => {
     if (!Number.isInteger(entryId) || entryId <= 0) {
       setError('无效的作品 ID');
@@ -81,7 +123,10 @@ export function EntryDetailPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetchEntryDetail(entryId, secret || undefined);
+      const res = await fetchEntryDetail(
+        entryId,
+        sessionToken || secret ? { sessionToken, secret } : undefined,
+      );
       setPhase(res.phase);
       setEntry(res.entry);
       if (res.entry.my_score) {
@@ -99,20 +144,32 @@ export function EntryDetailPage() {
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entryId, secret]);
+  }, [entryId, secret, sessionToken]);
+
+  useEffect(() => {
+    if (prevSecretRef.current && !secret) {
+      setPendingBind(null);
+      setJustBoundNotice(false);
+      setUnlockErr('');
+    }
+    prevSecretRef.current = secret;
+  }, [secret]);
 
   useEffect(() => {
     if (!pendingBind) return;
     let alive = true;
+    const countdownTimer = setInterval(() => setBindTick((t) => t + 1), 1000);
     const poll = async () => {
       try {
-        const res = await pollBindStatus(pendingBind.code);
+        const res = await pollBindStatus(pendingBind.code, pendingBind.poll_token);
         if (!alive) return;
         if (res.status === 'completed' && res.identity) {
-          setBoundSession(pendingBind.secret, res.identity);
+          setBoundSession(pendingBind.secret, res.identity, res.session_token);
+          if (res.entry !== undefined) setMyEntry(res.entry);
+          if (res.reviews_given !== undefined) setReviewsGiven(res.reviews_given);
           setPendingBind(null);
           setUnlockOpen(false);
-          unlock(pendingBind.secret).catch(() => {});
+          setJustBoundNotice(true);
         } else if (res.status === 'expired') {
           setPendingBind(null);
           setUnlockErr('绑定码已过期，请重新获取。');
@@ -125,8 +182,9 @@ export function EntryDetailPage() {
     return () => {
       alive = false;
       clearInterval(timer);
+      clearInterval(countdownTimer);
     };
-  }, [pendingBind, setBoundSession, unlock]);
+  }, [pendingBind, setBoundSession, setMyEntry, setReviewsGiven]);
 
   const handleRequestVoteBind = async (targetSecret: string) => {
     setUnlockErr('');
@@ -138,12 +196,18 @@ export function EntryDetailPage() {
       });
       setBindReset((n) => n + 1);
       if (res.already_bound) {
-        await unlock(targetSecret);
+        setBoundSession(targetSecret, res.identity, res.session_token);
+        if (res.entry !== undefined) setMyEntry(res.entry);
+        if (res.reviews_given !== undefined) setReviewsGiven(res.reviews_given);
+        setPendingBind(null);
         setUnlockOpen(false);
+        setInlineSecret('');
       } else {
         setPendingBind({
           code: res.code,
+          poll_token: res.poll_token,
           bind_command: res.bind_command,
+          expires_at: res.expires_at,
           secret: targetSecret,
         });
       }
@@ -159,13 +223,49 @@ export function EntryDetailPage() {
     setUnlockErr('');
     setUnlockBusy(true);
     try {
-      await unlock(overrideSecret ?? inlineSecret);
+      await unlock(overrideSecret ?? inlineSecret, loginToken || undefined);
       setUnlockOpen(false);
       setInlineSecret('');
+      setLoginReset((n) => n + 1);
     } catch (e) {
       setUnlockErr(e instanceof Error ? e.message : '登录失败');
+      setLoginReset((n) => n + 1);
     } finally {
       setUnlockBusy(false);
+    }
+  };
+
+  const handleDownloadCard = async () => {
+    if (!identity || !secret) return;
+    const p = parsePatternSecretInput(secret);
+    if (!p.ok) return;
+    setCardBusy(true);
+    try {
+      const blob = await generateCredentialCardPng({
+        edition: config?.rules.edition || 'Hexathon #1',
+        theme: config?.rules.theme || 'anything cool',
+        nickname: identity.nickname,
+        roleLabel: ROLE_LABELS[identity.role],
+        canonicalSecret: p.canonical,
+        patterns: p.patterns,
+        publicSigil32: identity.public_sigil_32,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = identity.nickname.replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]+/g, '').slice(0, 24);
+      a.download = `hexathon-card-${safeName || identity.public_sigil_32.slice(0, 8)}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      try {
+        localStorage.setItem(`hexathon-card-saved-${identity.public_sigil_32}`, '1');
+      } catch {
+        // ignore
+      }
+      setCardSaved(true);
+      setJustBoundNotice(false);
+    } finally {
+      setCardBusy(false);
     }
   };
 
@@ -287,19 +387,51 @@ export function EntryDetailPage() {
       {/* 正文 */}
       <article className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-8">
         {entry.body_hidden || entry.doc_markdown === null ? (
-          <div className="py-12 text-center space-y-3">
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
-              <EyeOff className="h-5 w-5" />
+          <div className="py-10 space-y-5">
+            <div className="text-center space-y-3">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <EyeOff className="h-5 w-5" />
+              </div>
+              <h2 className="text-base font-bold text-ink">截稿后公开正文</h2>
+              {!identity && (
+                <button
+                  type="button"
+                  onClick={() => setUnlockOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border bg-brand-soft px-4 py-2 text-xs font-semibold text-brand"
+                >
+                  <Unlock className="h-3.5 w-3.5" /> {unlockOpen ? '收起登录' : '作者登录预览'}
+                </button>
+              )}
             </div>
-            <h2 className="text-base font-bold text-ink">截稿后公开正文</h2>
-            {!identity && (
-              <button
-                type="button"
-                onClick={() => setUnlockOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border bg-brand-soft px-4 py-2 text-xs font-semibold text-brand"
-              >
-                <Unlock className="h-3.5 w-3.5" /> 作者登录预览
-              </button>
+
+            {!identity && unlockOpen && (
+              <div className="mx-auto max-w-2xl space-y-3 pt-4 border-t border-border">
+                <SecretInputBox
+                  value={inlineSecret}
+                  onChange={setInlineSecret}
+                  defaultMode="png"
+                  allowGenerate={false}
+                  onPngLoaded={(meta) => {
+                    if (!siteKey || loginToken) void handleInlineUnlock(meta.secret);
+                  }}
+                />
+                {unlockErr && <p className="text-xs text-rose-500">{unlockErr}</p>}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <TurnstileWidget
+                    siteKey={siteKey}
+                    onToken={setLoginToken}
+                    resetSignal={loginReset}
+                  />
+                  <button
+                    type="button"
+                    disabled={unlockBusy || !inlineSecret.trim()}
+                    onClick={() => void handleInlineUnlock()}
+                    className="ml-auto rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white disabled:opacity-45"
+                  >
+                    {unlockBusy ? '登录中…' : '登录预览'}
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         ) : (
@@ -432,14 +564,17 @@ export function EntryDetailPage() {
                     defaultMode={authMode === 'login' ? 'png' : 'draw'}
                     allowGenerate={authMode === 'bind'}
                     onPngLoaded={(meta) => {
-                      if (authMode === 'login') void handleInlineUnlock(meta.secret);
+                      if (authMode === 'login' && (!siteKey || loginToken)) {
+                        void handleInlineUnlock(meta.secret);
+                      }
                     }}
                   />
 
-                  {pendingBind && (
+                  {authMode === 'bind' && pendingBind && (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border bg-brand-soft/60 p-3.5">
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> 在主群发送：
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> 在主群发送（剩余{' '}
+                        <span className="font-mono tabular-nums">{formatMmSs(pendingBind.expires_at)}</span>）：
                       </span>
                       <div className="flex items-center gap-2">
                         <code className="rounded-lg border border-brand-border bg-surface-elevated px-3 py-1 font-mono text-sm font-bold text-brand">
@@ -463,18 +598,25 @@ export function EntryDetailPage() {
                   {unlockErr && <p className="text-xs text-rose-500">{unlockErr}</p>}
 
                   {authMode === 'login' ? (
-                    <button
-                      type="button"
-                      disabled={unlockBusy || !inlineSecret.trim()}
-                      onClick={() => void handleInlineUnlock()}
-                      className="rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white disabled:opacity-45"
-                    >
-                      {unlockBusy ? '登录中…' : '登录'}
-                    </button>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <TurnstileWidget
+                        siteKey={siteKey}
+                        onToken={setLoginToken}
+                        resetSignal={loginReset}
+                      />
+                      <button
+                        type="button"
+                        disabled={unlockBusy || !inlineSecret.trim()}
+                        onClick={() => void handleInlineUnlock()}
+                        className="ml-auto rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white disabled:opacity-45"
+                      >
+                        {unlockBusy ? '登录中…' : '登录'}
+                      </button>
+                    </div>
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <TurnstileWidget
-                        siteKey={config?.turnstile_site_key || ''}
+                        siteKey={siteKey}
                         onToken={setBindToken}
                         resetSignal={bindReset}
                       />
@@ -511,7 +653,7 @@ export function EntryDetailPage() {
               </div>
               {!pendingBind && (
                 <TurnstileWidget
-                  siteKey={config?.turnstile_site_key || ''}
+                  siteKey={siteKey}
                   onToken={setBindToken}
                   resetSignal={bindReset}
                 />
@@ -519,7 +661,8 @@ export function EntryDetailPage() {
               {pendingBind && (
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-brand-border/50">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> 在主群发送下方指令以绑定 QQ 号，完成后自动解锁打分：
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> 在主群发送下方指令（剩余{' '}
+                    <span className="font-mono tabular-nums">{formatMmSs(pendingBind.expires_at)}</span>），完成后自动解锁：
                   </span>
                   <div className="flex items-center gap-2">
                     <code className="rounded-lg border border-brand-border bg-surface-elevated px-3 py-1 font-mono text-sm font-bold text-brand">
@@ -543,6 +686,25 @@ export function EntryDetailPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmitScore} className="space-y-4">
+              {(justBoundNotice || !cardSaved) && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+                  <span>
+                    {justBoundNotice
+                      ? 'QQ 号绑定成功！请立刻下载凭证卡 PNG 妥善保管，丢失密钥无法找回或重新绑定。'
+                      : '还没下载凭证卡 PNG？换设备或清缓存后需凭此卡登录和领奖核验。'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={cardBusy}
+                    onClick={handleDownloadCard}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+                  >
+                    {cardBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
+                    下载凭证卡 PNG
+                  </button>
+                </div>
+              )}
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-xl border border-border bg-surface-soft/50 p-4 space-y-2">
                   <div className="flex items-center justify-between">
@@ -602,7 +764,7 @@ export function EntryDetailPage() {
                 maxLength={500}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="选填短评（揭榜后公开）"
+                placeholder="选填短评（揭榜后将随昵称与印记公开）"
                 className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
               />
 
@@ -625,7 +787,7 @@ export function EntryDetailPage() {
 
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <TurnstileWidget
-                  siteKey={config?.turnstile_site_key || ''}
+                  siteKey={siteKey}
                   onToken={setScoreToken}
                   resetSignal={scoreReset}
                 />

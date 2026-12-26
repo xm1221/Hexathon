@@ -5,15 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Hexathon · Hex Casting 社区法术与文档大赛</title>
     <meta name="description" content="Hex Casting 中文社区法术与文档大赛：anything cool。在线投稿、图案凭证核验与社区盲评平台。" />
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('hexathon-theme');
-          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (dark) document.documentElement.classList.add('dark');
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

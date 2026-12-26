@@ -30,14 +30,18 @@ export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
   rejected_addon_timeout: '附属超时退回',
 };
 
+const httpUrlSchema = (message: string, maxLen = 300) =>
+  z
+    .string()
+    .trim()
+    .url(message)
+    .max(maxLen)
+    .refine((u) => /^https?:\/\//i.test(u), '仅支持 http:// 或 https:// 链接');
+
 export const AddonItemSchema = z.object({
   name: z.string().trim().min(1, '请填写附属名称').max(80),
   version: z.string().trim().min(1, '请填写附属版本').max(40),
-  release_url: z
-    .string()
-    .trim()
-    .url('请填写有效的发布链接（Modrinth / CurseForge / GitHub 等）')
-    .max(300),
+  release_url: httpUrlSchema('请填写有效的发布链接（Modrinth / CurseForge / GitHub 等）'),
   release_date: z.string().trim().max(32).optional().default(''),
 });
 
@@ -101,8 +105,8 @@ export const ContestRulesSchema = z.object({
     })
     .default({ design: 0.6, doc: 0.4 }),
   bot_mention_hint: z.string().default('@小羊毛团 /绑定'),
-  editor_url: z.string().default('https://hexcasting.cn/editor/'),
-  site_url: z.string().default('https://contest.hexcasting.cn'),
+  editor_url: httpUrlSchema('请填写有效的编辑器链接').default('https://hexcasting.cn/editor/'),
+  site_url: httpUrlSchema('请填写有效的站点链接').default('https://contest.hexcasting.cn'),
   rules_markdown: z.string().max(100_000).default(DEFAULT_HOME_MARKDOWN),
 });
 

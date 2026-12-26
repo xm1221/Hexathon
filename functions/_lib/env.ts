@@ -10,7 +10,11 @@ export interface Env {
 }
 
 export function getContestSalt(env: Env): string {
-  return (env.CONTEST_SALT || 'hexathon-s1-dev-salt').trim();
+  const salt = (env.CONTEST_SALT || '').trim();
+  if (!salt) {
+    throw new Error('缺少 CONTEST_SALT 环境变量，拒绝使用默认盐值');
+  }
+  return salt;
 }
 
 export function parseCsvSet(raw?: string): Set<string> {

@@ -186,6 +186,152 @@ export async function tryResolveIdentityFromHeader(
   return auth.ok ? auth.identity : null;
 }
 
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function toBase64Url(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function fromBase64Url(str: string): Uint8Array | null {
+  try {
+    const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
+    const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/') + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+async function getSessionHmacKey(env: Env): Promise<CryptoKey> {
+  const enc = new TextEncoder();
+  const material = `hexathon-session:${getContestSalt(env)}:${(env.BOT_SHARED_SECRET || '').trim()}:${(env.ADMIN_SECRET || '').trim()}`;
+  const keyBytes = await globalThis.crypto.subtle.digest('SHA-256', enc.encode(material));
+  return globalThis.crypto.subtle.importKey(
+    'raw',
+    keyBytes,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  );
+}
+
+/** 签发短期会话令牌（避免刷新页面时重复跑 PBKDF2 或绕过 Turnstile） */
+export async function createSessionToken(
+  env: Env,
+  identityId: number,
+  authHash: string,
+): Promise<string> {
+  const enc = new TextEncoder();
+  const payload = JSON.stringify({
+    id: identityId,
+    ah: authHash.slice(0, 32),
+    exp: Date.now() + SESSION_TTL_MS,
+  });
+  const payloadB64 = toBase64Url(enc.encode(payload));
+  const key = await getSessionHmacKey(env);
+  const sig = await globalThis.crypto.subtle.sign('HMAC', key, enc.encode(payloadB64));
+  return `${payloadB64}.${toBase64Url(new Uint8Array(sig))}`;
+}
+
+/** 签发仅限发起绑定浏览器持有的轮询凭证，防止群内围观者凭公开短码换取 session_token */
+export async function createBindPollToken(
+  env: Env,
+  code: string,
+  authHash: string,
+): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await getSessionHmacKey(env);
+  const sig = await globalThis.crypto.subtle.sign(
+    'HMAC',
+    key,
+    enc.encode(`bind-poll:${code}:${authHash}`),
+  );
+  return toBase64Url(new Uint8Array(sig));
+}
+
+export async function verifyBindPollToken(
+  env: Env,
+  token: string | undefined,
+  code: string,
+  authHash: string,
+): Promise<boolean> {
+  if (!token || !token.trim()) return false;
+  const sigBytes = fromBase64Url(token.trim());
+  if (!sigBytes) return false;
+  try {
+    const key = await getSessionHmacKey(env);
+    return await globalThis.crypto.subtle.verify(
+      'HMAC',
+      key,
+      sigBytes as BufferSource,
+      new TextEncoder().encode(`bind-poll:${code}:${authHash}`),
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function verifySessionToken(
+  env: Env,
+  token: string | undefined,
+): Promise<IdentityRow | null> {
+  if (!token || !token.trim()) return null;
+  const parts = token.trim().split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, sigB64] = parts;
+  const sigBytes = fromBase64Url(sigB64);
+  const payloadBytes = fromBase64Url(payloadB64);
+  if (!sigBytes || !payloadBytes) return null;
+
+  try {
+    const key = await getSessionHmacKey(env);
+    const valid = await globalThis.crypto.subtle.verify(
+      'HMAC',
+      key,
+      sigBytes as BufferSource,
+      new TextEncoder().encode(payloadB64),
+    );
+    if (!valid) return null;
+    const data = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
+      id?: unknown;
+      ah?: unknown;
+      exp?: unknown;
+    };
+    if (
+      typeof data.id !== 'number' ||
+      !Number.isInteger(data.id) ||
+      typeof data.ah !== 'string' ||
+      typeof data.exp !== 'number' ||
+      data.exp < Date.now()
+    ) {
+      return null;
+    }
+    const row = await env.DB.prepare(
+      'SELECT id, openid_hash, auth_hash, public_sigil_32, sigil_vocab_ver, nickname, role, created_at FROM identities WHERE id = ?',
+    )
+      .bind(data.id)
+      .first<IdentityRow>();
+    if (!row || !row.auth_hash.startsWith(data.ah)) return null;
+    return row;
+  } catch {
+    return null;
+  }
+}
+
+export async function tryResolveIdentityFromHeaders(
+  env: Env,
+  sessionToken: string | undefined,
+  headerSecret: string | undefined,
+): Promise<IdentityRow | null> {
+  const fromToken = await verifySessionToken(env, sessionToken);
+  if (fromToken) return fromToken;
+  return tryResolveIdentityFromHeader(env, headerSecret);
+}
+
 export function slugifyEntry(title: string, id: number): string {
   const ascii = title
     .toLowerCase()

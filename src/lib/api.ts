@@ -50,10 +50,14 @@ export function requestBindCode(payload: {
       already_bound: true;
       identity: PublicIdentity;
       public_sigil_32: string;
+      session_token?: string;
+      reviews_given?: number;
+      entry?: MyEntryPayload | null;
     }
   | {
       already_bound: false;
       code: string;
+      poll_token: string;
       expires_at: string;
       public_sigil_32: string;
       bind_command: string;
@@ -65,13 +69,21 @@ export function requestBindCode(payload: {
   });
 }
 
-export function pollBindStatus(code: string): Promise<{
+export function pollBindStatus(
+  code: string,
+  pollToken?: string,
+): Promise<{
   status: 'pending' | 'completed' | 'expired';
   expires_at?: string;
   public_sigil_32?: string;
   identity?: PublicIdentity | null;
+  session_token?: string;
+  reviews_given?: number;
+  entry?: MyEntryPayload | null;
 }> {
-  return requestJson(`/api/auth/bind-status?code=${encodeURIComponent(code)}`);
+  return requestJson(`/api/auth/bind-status?code=${encodeURIComponent(code)}`, {
+    headers: pollToken ? { 'X-Hex-Bind-Poll': pollToken } : undefined,
+  });
 }
 
 export interface MyEntryPayload {
@@ -88,31 +100,49 @@ export interface MyEntryPayload {
   updated_at: string;
 }
 
-export function previewPatternSecret(secret: string): Promise<
+export function fetchSession(sessionToken: string): Promise<{
+  identity: PublicIdentity;
+  reviews_given: number;
+  entry: MyEntryPayload | null;
+}> {
+  return requestJson('/api/auth/session', {
+    headers: { 'X-Hex-Session': sessionToken },
+  });
+}
+
+export function previewPatternSecret(
+  secret: string,
+  turnstileToken?: string,
+): Promise<
   | { exists: false; public_sigil_32: string; vocab_version: string }
   | {
       exists: true;
       public_sigil_32: string;
       vocab_version: string;
       identity: PublicIdentity;
+      session_token?: string;
       reviews_given: number;
       entry: MyEntryPayload | null;
     }
 > {
   return requestJson('/api/auth/preview', {
     method: 'POST',
-    body: JSON.stringify({ secret }),
+    body: JSON.stringify({ secret, turnstile_token: turnstileToken || undefined }),
   });
 }
 
-export function unlockWithSecret(secret: string): Promise<{
+export function unlockWithSecret(
+  secret: string,
+  turnstileToken?: string,
+): Promise<{
   identity: PublicIdentity;
+  session_token?: string;
   reviews_given: number;
   entry: MyEntryPayload | null;
 }> {
   return requestJson('/api/auth/unlock', {
     method: 'POST',
-    body: JSON.stringify({ secret }),
+    body: JSON.stringify({ secret, turnstile_token: turnstileToken || undefined }),
   });
 }
 
@@ -126,32 +156,47 @@ export function saveMyEntry(payload: {
   spell_filename?: string;
   env_manifest?: EnvManifest;
   turnstile_token?: string;
-}): Promise<{ ok: true; role: UserRole; identity: PublicIdentity; entry: MyEntryPayload }> {
+}): Promise<{
+  ok: true;
+  role: UserRole;
+  identity: PublicIdentity;
+  session_token?: string;
+  entry: MyEntryPayload;
+}> {
   return requestJson('/api/entries/mine', {
     method: 'PUT',
     body: JSON.stringify(payload),
   });
 }
 
+function buildAuthHeaders(auth?: string | { secret?: string; sessionToken?: string }) {
+  if (!auth) return undefined;
+  if (typeof auth === 'string') return { 'X-Hex-Secret': auth };
+  const headers: Record<string, string> = {};
+  if (auth.sessionToken) headers['X-Hex-Session'] = auth.sessionToken;
+  else if (auth.secret) headers['X-Hex-Secret'] = auth.secret;
+  return Object.keys(headers).length > 0 ? headers : undefined;
+}
+
 export function fetchEntries(
   params: { filter?: string; q?: string },
-  secret?: string,
+  auth?: string | { secret?: string; sessionToken?: string },
 ): Promise<{ phase: ContestPhase; entries: PublicEntrySummary[] }> {
   const sp = new URLSearchParams();
   if (params.filter && params.filter !== 'all') sp.set('filter', params.filter);
   if (params.q) sp.set('q', params.q);
   const qs = sp.toString();
   return requestJson(`/api/entries${qs ? `?${qs}` : ''}`, {
-    headers: secret ? { 'X-Hex-Secret': secret } : undefined,
+    headers: buildAuthHeaders(auth),
   });
 }
 
 export function fetchEntryDetail(
   id: number,
-  secret?: string,
+  auth?: string | { secret?: string; sessionToken?: string },
 ): Promise<{ phase: ContestPhase; entry: PublicEntryDetail }> {
   return requestJson(`/api/entries/${id}`, {
-    headers: secret ? { 'X-Hex-Secret': secret } : undefined,
+    headers: buildAuthHeaders(auth),
   });
 }
 

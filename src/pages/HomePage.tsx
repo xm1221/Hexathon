@@ -101,7 +101,9 @@ export function HomePage() {
               </div>
             ) : (
               <div className="text-base font-bold text-emerald-300">
-                {phase === 'ARCHIVED' ? '已揭榜' : PHASE_LABELS[phase]}
+                {phase === 'ARCHIVED'
+                  ? '已揭榜'
+                  : `${PHASE_LABELS[phase]} · 已到预定时间，等待管理员切换阶段`}
               </div>
             )}
           </div>

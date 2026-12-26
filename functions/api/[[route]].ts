@@ -28,12 +28,16 @@ import {
 } from '../_lib/env';
 import {
   authenticateSecret,
+  createBindPollToken,
+  createSessionToken,
   generateBindCode,
   getContestState,
   safeParseEnvManifest,
   slugifyEntry,
   toPublicIdentity,
-  tryResolveIdentityFromHeader,
+  tryResolveIdentityFromHeaders,
+  verifyBindPollToken,
+  verifySessionToken,
   verifyTurnstile,
   type EntryJoinRow,
   type IdentityRow,
@@ -116,10 +120,40 @@ app.post('/auth/bind-code', async (c) => {
     .first<IdentityRow>();
 
   if (existing && existing.openid_hash) {
+    const [myEntryRow, reviewCnt, sessionToken] = await Promise.all([
+      c.env.DB.prepare(
+        `SELECT e.*, i.nickname AS author_nickname, i.role AS author_role, i.public_sigil_32
+         FROM entries e JOIN identities i ON i.id = e.identity_id
+         WHERE e.identity_id = ?`,
+      )
+        .bind(existing.id)
+        .first<EntryJoinRow>(),
+      c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM scores WHERE identity_id = ?')
+        .bind(existing.id)
+        .first<{ cnt: number }>(),
+      createSessionToken(c.env, existing.id, existing.auth_hash),
+    ]);
     return c.json({
       already_bound: true,
       identity: toPublicIdentity(existing),
       public_sigil_32: existing.public_sigil_32,
+      session_token: sessionToken,
+      reviews_given: reviewCnt?.cnt ?? 0,
+      entry: myEntryRow
+        ? {
+            id: myEntryRow.id,
+            title: myEntryRow.title,
+            summary: myEntryRow.summary,
+            doc_markdown: myEntryRow.doc_markdown,
+            spell_code: myEntryRow.spell_code || '',
+            spell_filename: myEntryRow.spell_filename || '',
+            env_manifest: safeParseEnvManifest(myEntryRow.env_manifest),
+            review_status: myEntryRow.review_status,
+            review_note: myEntryRow.review_note,
+            created_at: myEntryRow.created_at,
+            updated_at: myEntryRow.updated_at,
+          }
+        : null,
     });
   }
 
@@ -156,9 +190,12 @@ app.post('/auth/bind-code', async (c) => {
     return c.json({ error: '短码生成繁忙，请重试' }, 503);
   }
 
+  const pollToken = await createBindPollToken(c.env, code, derived.authHash);
+
   return c.json({
     already_bound: false,
     code,
+    poll_token: pollToken,
     expires_at: expiresAt,
     public_sigil_32: derived.publicSigil32,
     bind_command: `${rules.bot_mention_hint} ${code}`,
@@ -194,6 +231,54 @@ app.get('/auth/bind-status', async (c) => {
       .bind(row.auth_hash)
       .first<IdentityRow>();
 
+    // 仅当轮询方持有 /auth/bind-code 颁发的 poll_token 时才签发 session_token，防止群聊围观者凭公开短码窃取会话
+    const canMintSession =
+      identity !== null &&
+      (await verifyBindPollToken(
+        c.env,
+        c.req.header('X-Hex-Bind-Poll'),
+        row.code,
+        row.auth_hash,
+      ));
+
+    if (identity && canMintSession) {
+      const [myEntryRow, reviewCnt, sessionToken] = await Promise.all([
+        c.env.DB.prepare(
+          `SELECT e.*, i.nickname AS author_nickname, i.role AS author_role, i.public_sigil_32
+           FROM entries e JOIN identities i ON i.id = e.identity_id
+           WHERE e.identity_id = ?`,
+        )
+          .bind(identity.id)
+          .first<EntryJoinRow>(),
+        c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM scores WHERE identity_id = ?')
+          .bind(identity.id)
+          .first<{ cnt: number }>(),
+        createSessionToken(c.env, identity.id, identity.auth_hash),
+      ]);
+
+      return c.json({
+        status: 'completed',
+        identity: toPublicIdentity(identity),
+        session_token: sessionToken,
+        reviews_given: reviewCnt?.cnt ?? 0,
+        entry: myEntryRow
+          ? {
+              id: myEntryRow.id,
+              title: myEntryRow.title,
+              summary: myEntryRow.summary,
+              doc_markdown: myEntryRow.doc_markdown,
+              spell_code: myEntryRow.spell_code || '',
+              spell_filename: myEntryRow.spell_filename || '',
+              env_manifest: safeParseEnvManifest(myEntryRow.env_manifest),
+              review_status: myEntryRow.review_status,
+              review_note: myEntryRow.review_note,
+              created_at: myEntryRow.created_at,
+              updated_at: myEntryRow.updated_at,
+            }
+          : null,
+      });
+    }
+
     return c.json({
       status: 'completed',
       identity: identity ? toPublicIdentity(identity) : null,
@@ -211,8 +296,56 @@ app.get('/auth/bind-status', async (c) => {
   });
 });
 
+app.get('/auth/session', async (c) => {
+  const row = await verifySessionToken(c.env, c.req.header('X-Hex-Session'));
+  if (!row) {
+    return c.json({ error: '会话已过期或无效，请重新验证' }, 401);
+  }
+  const [myEntryRow, reviewCnt] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT e.*, i.nickname AS author_nickname, i.role AS author_role, i.public_sigil_32
+       FROM entries e JOIN identities i ON i.id = e.identity_id
+       WHERE e.identity_id = ?`,
+    )
+      .bind(row.id)
+      .first<EntryJoinRow>(),
+    c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM scores WHERE identity_id = ?')
+      .bind(row.id)
+      .first<{ cnt: number }>(),
+  ]);
+
+  return c.json({
+    identity: toPublicIdentity(row),
+    reviews_given: reviewCnt?.cnt ?? 0,
+    entry: myEntryRow
+      ? {
+          id: myEntryRow.id,
+          title: myEntryRow.title,
+          summary: myEntryRow.summary,
+          doc_markdown: myEntryRow.doc_markdown,
+          spell_code: myEntryRow.spell_code || '',
+          spell_filename: myEntryRow.spell_filename || '',
+          env_manifest: safeParseEnvManifest(myEntryRow.env_manifest),
+          review_status: myEntryRow.review_status,
+          review_note: myEntryRow.review_note,
+          created_at: myEntryRow.created_at,
+          updated_at: myEntryRow.updated_at,
+        }
+      : null,
+  });
+});
+
 app.post('/auth/preview', async (c) => {
   const body = await c.req.json().catch(() => null);
+  const turnstileToken =
+    typeof body?.turnstile_token === 'string' ? body.turnstile_token : undefined;
+  const ts = await verifyTurnstile(
+    c.env,
+    turnstileToken,
+    c.req.header('CF-Connecting-IP') || null,
+  );
+  if (!ts.ok) return c.json({ error: ts.error }, 403);
+
   const secret = typeof body?.secret === 'string' ? body.secret : '';
   const parsed = parsePatternSecretInput(secret);
   if (!parsed.ok) {
@@ -233,7 +366,7 @@ app.post('/auth/preview', async (c) => {
     });
   }
 
-  const [myEntryRow, reviewCnt] = await Promise.all([
+  const [myEntryRow, reviewCnt, sessionToken] = await Promise.all([
     c.env.DB.prepare(
       `SELECT e.*, i.nickname AS author_nickname, i.role AS author_role, i.public_sigil_32
        FROM entries e JOIN identities i ON i.id = e.identity_id
@@ -244,6 +377,7 @@ app.post('/auth/preview', async (c) => {
     c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM scores WHERE identity_id = ?')
       .bind(row.id)
       .first<{ cnt: number }>(),
+    createSessionToken(c.env, row.id, row.auth_hash),
   ]);
 
   return c.json({
@@ -251,6 +385,7 @@ app.post('/auth/preview', async (c) => {
     public_sigil_32: row.public_sigil_32,
     vocab_version: row.sigil_vocab_ver,
     identity: toPublicIdentity(row),
+    session_token: sessionToken,
     reviews_given: reviewCnt?.cnt ?? 0,
     entry: myEntryRow
       ? {
@@ -272,28 +407,38 @@ app.post('/auth/preview', async (c) => {
 
 app.post('/auth/unlock', async (c) => {
   const body = await c.req.json().catch(() => null);
+  const turnstileToken =
+    typeof body?.turnstile_token === 'string' ? body.turnstile_token : undefined;
+  const ts = await verifyTurnstile(
+    c.env,
+    turnstileToken,
+    c.req.header('CF-Connecting-IP') || null,
+  );
+  if (!ts.ok) return c.json({ error: ts.error }, 403);
+
   const secret = typeof body?.secret === 'string' ? body.secret : '';
   const auth = await authenticateSecret(c.env, secret);
   if (!auth.ok) {
     return c.json({ error: auth.error }, auth.status);
   }
 
-  const myEntryRow = await c.env.DB.prepare(
-    `SELECT e.*, i.nickname AS author_nickname, i.role AS author_role, i.public_sigil_32
-     FROM entries e JOIN identities i ON i.id = e.identity_id
-     WHERE e.identity_id = ?`,
-  )
-    .bind(auth.identity.id)
-    .first<EntryJoinRow>();
-
-  const reviewCnt = await c.env.DB.prepare(
-    'SELECT COUNT(*) AS cnt FROM scores WHERE identity_id = ?',
-  )
-    .bind(auth.identity.id)
-    .first<{ cnt: number }>();
+  const [myEntryRow, reviewCnt, sessionToken] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT e.*, i.nickname AS author_nickname, i.role AS author_role, i.public_sigil_32
+       FROM entries e JOIN identities i ON i.id = e.identity_id
+       WHERE e.identity_id = ?`,
+    )
+      .bind(auth.identity.id)
+      .first<EntryJoinRow>(),
+    c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM scores WHERE identity_id = ?')
+      .bind(auth.identity.id)
+      .first<{ cnt: number }>(),
+    createSessionToken(c.env, auth.identity.id, auth.authHash),
+  ]);
 
   return c.json({
     identity: toPublicIdentity(auth.identity),
+    session_token: sessionToken,
     reviews_given: reviewCnt?.cnt ?? 0,
     entry: myEntryRow
       ? {
@@ -415,8 +560,9 @@ app.put('/entries/mine', async (c) => {
 
   let entryId: number;
   if (existing) {
+    // 只有原已通过审核的作品才在改稿后保持 approved；pending 或退回状态改稿后一律进入待核验，防止绕过人工审核
     const finalStatus: ReviewStatus =
-      existing.review_status === 'rejected_addon_timeout' ? 'pending' : 'approved';
+      existing.review_status === 'approved' ? 'approved' : 'pending';
 
     await c.env.DB.prepare(
       `UPDATE entries
@@ -484,10 +630,13 @@ app.put('/entries/mine', async (c) => {
       updated_at: string;
     }>();
 
+  const sessionToken = await createSessionToken(c.env, identityRow.id, identityRow.auth_hash);
+
   return c.json({
     ok: true,
     role: newRole,
     identity: toPublicIdentity(identityRow),
+    session_token: sessionToken,
     entry: saved
       ? {
           ...saved,
@@ -516,7 +665,11 @@ app.get('/entries', async (c) => {
   const { phase, rules } = await getContestState(c.env.DB);
   const filter = (c.req.query('filter') || 'all').toLowerCase();
   const q = (c.req.query('q') || '').trim().toLowerCase();
-  const caller = await tryResolveIdentityFromHeader(c.env, c.req.header('X-Hex-Secret'));
+  const caller = await tryResolveIdentityFromHeaders(
+    c.env,
+    c.req.header('X-Hex-Session'),
+    c.req.header('X-Hex-Secret'),
+  );
 
   const { results: rows } = await c.env.DB.prepare(
     `SELECT e.id, e.identity_id, e.title, e.summary, e.env_manifest, e.review_status, e.review_note, e.created_at, e.updated_at,
@@ -595,7 +748,11 @@ app.get('/entries/:id', async (c) => {
   }
 
   const { phase, rules } = await getContestState(c.env.DB);
-  const caller = await tryResolveIdentityFromHeader(c.env, c.req.header('X-Hex-Secret'));
+  const caller = await tryResolveIdentityFromHeaders(
+    c.env,
+    c.req.header('X-Hex-Session'),
+    c.req.header('X-Hex-Secret'),
+  );
 
   const row = await c.env.DB.prepare(
     `SELECT e.*, i.nickname AS author_nickname, i.role AS author_role, i.public_sigil_32,
@@ -960,6 +1117,14 @@ app.post('/bot/bind', async (c) => {
         409,
       );
     }
+    const claim = await c.env.DB.prepare(
+      `UPDATE bind_codes SET status = 'completed' WHERE code = ? AND status = 'pending'`,
+    )
+      .bind(code)
+      .run();
+    if (!claim.meta.changes) {
+      return c.json({ error: '该短码已被使用，请勿重复绑定' }, 409);
+    }
     const nextRole: UserRole = isPresetJudge ? 'judge' : existingByAuth.role;
     const nextNick = existingByAuth.nickname || safeNick;
     await c.env.DB.prepare(
@@ -985,6 +1150,14 @@ app.post('/bot/bind', async (c) => {
         409,
       );
     }
+    const claim = await c.env.DB.prepare(
+      `UPDATE bind_codes SET status = 'completed' WHERE code = ? AND status = 'pending'`,
+    )
+      .bind(code)
+      .run();
+    if (!claim.meta.changes) {
+      return c.json({ error: '该短码已被使用，请勿重复绑定' }, 409);
+    }
     const nextRole: UserRole = isPresetJudge ? 'judge' : existingByOpenId.role;
     await c.env.DB.prepare(
       `UPDATE identities SET auth_hash = ?, public_sigil_32 = ?, sigil_vocab_ver = ?, nickname = ?, role = ? WHERE id = ?`,
@@ -1005,6 +1178,14 @@ app.post('/bot/bind', async (c) => {
       .bind(existingByOpenId.id)
       .first<IdentityRow>();
   } else {
+    const claim = await c.env.DB.prepare(
+      `UPDATE bind_codes SET status = 'completed' WHERE code = ? AND status = 'pending'`,
+    )
+      .bind(code)
+      .run();
+    if (!claim.meta.changes) {
+      return c.json({ error: '该短码已被使用，请勿重复绑定' }, 409);
+    }
     const initRole: UserRole = isPresetJudge ? 'judge' : 'member';
     const res = await c.env.DB.prepare(
       `INSERT INTO identities (openid_hash, auth_hash, public_sigil_32, sigil_vocab_ver, nickname, role)
@@ -1025,10 +1206,6 @@ app.post('/bot/bind', async (c) => {
       .bind(Number(res.meta.last_row_id))
       .first<IdentityRow>();
   }
-
-  await c.env.DB.prepare(`UPDATE bind_codes SET status = 'completed' WHERE code = ?`)
-    .bind(code)
-    .run();
 
   return c.json({
     ok: true,
@@ -1345,9 +1522,19 @@ app.get('/admin/export', async (c) => {
       '---',
     ].join('\n');
 
-    const spellAppendix = e.spell_code?.trim()
-      ? `\n\n## 附：法术源码${e.spell_filename ? `（${e.spell_filename}）` : ''}\n\n\`\`\`hex\n${e.spell_code.trim()}\n\`\`\`\n`
-      : '';
+    let spellAppendix = '';
+    if (e.spell_code?.trim()) {
+      const cleanSpell = e.spell_code.trim();
+      const maxTicks = Math.max(
+        3,
+        ...Array.from(cleanSpell.matchAll(/`+/g), (m) => m[0].length + 1),
+      );
+      const fence = '`'.repeat(maxTicks);
+      const safeName = e.spell_filename
+        ? e.spell_filename.replace(/[\r\n()（）]/g, '')
+        : '';
+      spellAppendix = `\n\n## 附：法术源码${safeName ? `（${safeName}）` : ''}\n\n${fence}hex\n${cleanSpell}\n${fence}\n`;
+    }
     const content = `${frontmatter}\n\n> ${rules.edition}（主题：${rules.theme}）收录作品${b?.rank ? ` · 第 ${b.rank} 名` : ''}\n\n${e.doc_markdown.trim()}${spellAppendix}\n`;
     return {
       id: e.id,
