@@ -72,7 +72,7 @@ export const DEFAULT_HOME_MARKDOWN = `# Hex Casting 社区法术与文档大赛
 
 1. 前往 [投稿页](/submit) 手绘或随机生成 **8 个及以上图案** 作为图案密钥，下载凭证卡 PNG 妥善保存。
 2. 上传作品名称、Markdown 讲解文档与法术文件（\`.txt\` / \`.hexparse\`），截稿前可随时重新上传修改。
-3. 评议期在作品页绑定 QQ 号（在主群发送 \`@小羊毛团 /绑定 <绑定码>\`）即可参与打分。
+3. 评议期在作品页绑定 QQ 号（在主群发送 \`/绑定 <绑定码>\`）即可参与打分。
 
 ## 评议与计分
 
@@ -104,7 +104,7 @@ export const ContestRulesSchema = z.object({
       doc: z.number().min(0).max(1).default(0.4),
     })
     .default({ design: 0.6, doc: 0.4 }),
-  bot_mention_hint: z.string().default('@小羊毛团 /绑定'),
+  bot_mention_hint: z.string().default('/绑定'),
   editor_url: httpUrlSchema('请填写有效的编辑器链接').default('https://hexcasting.cn/editor/'),
   site_url: httpUrlSchema('请填写有效的站点链接').default('https://hexathon.pages.dev'),
   rules_markdown: z.string().max(100_000).default(DEFAULT_HOME_MARKDOWN),
