@@ -430,7 +430,9 @@ export function SecretInputBox({
           </div>
         ) : (
           <div className="py-4 text-center text-xs text-ink-faint">
-            还没有图案 —— 在上方画板画出 8 个及以上图案，或点击「随机生成 8 枚」
+            {allowGenerate
+              ? '还没有图案 —— 在上方画板画出 8 个及以上图案，或点击「随机生成 8 枚」'
+              : '还没有图案 —— 请拖入凭证卡 PNG、手绘或粘贴笔顺'}
           </div>
         )}
       </div>

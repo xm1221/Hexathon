@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -25,13 +25,20 @@ import { TurnstileWidget } from '../components/TurnstileWidget';
 export function VerifyPage() {
   const { config, secret: sessionSecret } = useSession();
   const [inputSecret, setInputSecret] = useState(sessionSecret || '');
+  const userTouchedRef = useRef(Boolean(sessionSecret));
   const [token, setToken] = useState('');
 
   useEffect(() => {
-    if (sessionSecret && !inputSecret) {
+    if (sessionSecret && !userTouchedRef.current) {
+      userTouchedRef.current = true;
       setInputSecret(sessionSecret);
     }
-  }, [sessionSecret, inputSecret]);
+  }, [sessionSecret]);
+
+  const handleSecretChange = (next: string) => {
+    userTouchedRef.current = true;
+    setInputSecret(next);
+  };
   const [resetSignal, setResetSignal] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -91,11 +98,11 @@ export function VerifyPage() {
       <section className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-6 space-y-5">
         <SecretInputBox
           value={inputSecret}
-          onChange={setInputSecret}
+          onChange={handleSecretChange}
           defaultMode="png"
           allowGenerate={false}
           onPngLoaded={(meta) => {
-            if (!config?.turnstile_site_key) {
+            if (!config?.turnstile_site_key || token) {
               void runVerify(meta.secret);
             }
           }}
