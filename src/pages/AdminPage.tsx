@@ -40,6 +40,28 @@ import {
 } from '../lib/api';
 import { useSession } from '../lib/session';
 
+/** 将 ISO 时间串转为 <input type="datetime-local"> 所需的本地时间格式 YYYY-MM-DDTHH:mm */
+function isoToDatetimeLocal(iso: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** 将 <input type="datetime-local"> 值转为带本地时区偏移的 ISO-8601 字符串 */
+function datetimeLocalToIso(val: string): string {
+  if (!val) return '';
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return val;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const offsetMin = -d.getTimezoneOffset();
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMin);
+  const tz = `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00${tz}`;
+}
+
 export function AdminPage() {
   const { refreshConfig } = useSession();
   const [adminSecret, setAdminSecret] = useState('');
@@ -300,6 +322,57 @@ export function AdminPage() {
             </div>
           </div>
 
+          <div className="grid gap-4 sm:grid-cols-3 pt-4 border-t border-border">
+            <div>
+              <label className="block text-xs font-semibold text-ink-muted mb-1">
+                开始投稿时间（筹备期倒计时）
+              </label>
+              <input
+                type="datetime-local"
+                value={isoToDatetimeLocal(editRules.submission_start)}
+                onChange={(e) =>
+                  setEditRules({
+                    ...editRules,
+                    submission_start: datetimeLocalToIso(e.target.value),
+                  })
+                }
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-ink-muted mb-1">
+                截稿时间（投稿期倒计时）
+              </label>
+              <input
+                type="datetime-local"
+                value={isoToDatetimeLocal(editRules.submission_end)}
+                onChange={(e) =>
+                  setEditRules({
+                    ...editRules,
+                    submission_end: datetimeLocalToIso(e.target.value),
+                  })
+                }
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-ink-muted mb-1">
+                评议结束时间（评议期倒计时）
+              </label>
+              <input
+                type="datetime-local"
+                value={isoToDatetimeLocal(editRules.voting_end)}
+                onChange={(e) =>
+                  setEditRules({
+                    ...editRules,
+                    voting_end: datetimeLocalToIso(e.target.value),
+                  })
+                }
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink tabular-nums"
+              />
+            </div>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pt-4 border-t border-border">
             <div>
               <label className="block text-xs font-semibold text-ink-muted mb-1">赛事期数</label>
@@ -320,12 +393,12 @@ export function AdminPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-ink-muted mb-1">附属发布截止日</label>
+              <label className="block text-xs font-semibold text-ink-muted mb-1">绑定指令前缀</label>
               <input
-                type="date"
-                value={editRules.addon_cutoff_date}
-                onChange={(e) => setEditRules({ ...editRules, addon_cutoff_date: e.target.value })}
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink"
+                type="text"
+                value={editRules.bot_mention_hint}
+                onChange={(e) => setEditRules({ ...editRules, bot_mention_hint: e.target.value })}
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm font-mono text-ink"
               />
             </div>
             <div>
