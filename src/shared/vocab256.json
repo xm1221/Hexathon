@@ -1,0 +1,2310 @@
+{
+  "version": "v1",
+  "count": 256,
+  "items": [
+    {
+      "index": 0,
+      "id": "hexcasting:2dup",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "aadadaaw",
+      "nameZh": "狄俄斯库里之策略",
+      "nameEn": "Dioscuri Gambit"
+    },
+    {
+      "index": 1,
+      "id": "hexcasting:abs",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "wqaqw",
+      "nameZh": "长度之纯化",
+      "nameEn": "Length Purification"
+    },
+    {
+      "index": 2,
+      "id": "hexcasting:add",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "waaw",
+      "nameZh": "加法之馏化",
+      "nameEn": "Additive Distillation"
+    },
+    {
+      "index": 3,
+      "id": "hexcasting:add_motion",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "awqqqwaqw",
+      "nameZh": "驱动",
+      "nameEn": "Impulse"
+    },
+    {
+      "index": 4,
+      "id": "hexcasting:akashic/read",
+      "modid": "hexcasting",
+      "startDir": 4,
+      "sig": "qqqwqqqqqaq",
+      "nameZh": "阿卡夏之馏化",
+      "nameEn": "Akasha's Distillation"
+    },
+    {
+      "index": 5,
+      "id": "hexcasting:and",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "wdw",
+      "nameZh": "合取之馏化",
+      "nameEn": "Conjunction Distillation"
+    },
+    {
+      "index": 6,
+      "id": "hexcasting:append",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "edqde",
+      "nameZh": "整合之馏化",
+      "nameEn": "Integration Distillation"
+    },
+    {
+      "index": 7,
+      "id": "hexcasting:arccos",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "adeeeee",
+      "nameZh": "反余弦之纯化",
+      "nameEn": "Inverse Cosine Purification"
+    },
+    {
+      "index": 8,
+      "id": "hexcasting:arctan",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "eadeeeeew",
+      "nameZh": "反正切之纯化",
+      "nameEn": "Inverse Tangent Purification"
+    },
+    {
+      "index": 9,
+      "id": "hexcasting:arctan2",
+      "modid": "hexcasting",
+      "startDir": 4,
+      "sig": "deadeeeeewd",
+      "nameZh": "反正切之馏化",
+      "nameEn": "Inverse Tangent Distillation"
+    },
+    {
+      "index": 10,
+      "id": "hexcasting:beep",
+      "modid": "hexcasting",
+      "startDir": 4,
+      "sig": "adaa",
+      "nameZh": "弹奏音符",
+      "nameEn": "Make Note"
+    },
+    {
+      "index": 11,
+      "id": "hexcasting:blink",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "awqqqwaq",
+      "nameZh": "闪现",
+      "nameEn": "Blink"
+    },
+    {
+      "index": 12,
+      "id": "hexcasting:bonemeal",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "wqaqwawqaqw",
+      "nameZh": "催生",
+      "nameEn": "Overgrow"
+    },
+    {
+      "index": 13,
+      "id": "hexcasting:bool_coerce",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "aw",
+      "nameZh": "占卜师之纯化",
+      "nameEn": "Augur's Purification"
+    },
+    {
+      "index": 14,
+      "id": "hexcasting:break_block",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "qaqqqqq",
+      "nameZh": "破坏方块",
+      "nameEn": "Break Block"
+    },
+    {
+      "index": 15,
+      "id": "hexcasting:ceil",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "qwe",
+      "nameZh": "取顶之纯化",
+      "nameEn": "Ceiling Purification"
+    },
+    {
+      "index": 16,
+      "id": "hexcasting:circle/bounds/max",
+      "modid": "hexcasting",
+      "startDir": 4,
+      "sig": "aqwqawaaqa",
+      "nameZh": "主要折角之精思",
+      "nameEn": "Greater Fold Reflection"
+    },
+    {
+      "index": 17,
+      "id": "hexcasting:circle/bounds/min",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "eaqwqaewdd",
+      "nameZh": "次要折角之精思",
+      "nameEn": "Lesser Fold Reflection"
+    },
+    {
+      "index": 18,
+      "id": "hexcasting:circle/impetus_dir",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "eaqwqaewede",
+      "nameZh": "磁石之精思",
+      "nameEn": "Lodestone Reflection"
+    },
+    {
+      "index": 19,
+      "id": "hexcasting:circle/impetus_pos",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "eaqwqae",
+      "nameZh": "指路石之精思",
+      "nameEn": "Waystone Reflection"
+    },
+    {
+      "index": 20,
+      "id": "hexcasting:close_all_parens",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "eadedae",
+      "nameZh": "回想",
+      "nameEn": "Recollection"
+    },
+    {
+      "index": 21,
+      "id": "hexcasting:close_paren",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "eee",
+      "nameZh": "反思",
+      "nameEn": "Retrospection"
+    },
+    {
+      "index": 22,
+      "id": "hexcasting:coerce_axial",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "qqqqqaww",
+      "nameZh": "轴向之纯化",
+      "nameEn": "Axial Purification"
+    },
+    {
+      "index": 23,
+      "id": "hexcasting:compare_block/lenient",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "qqqqqeqeeeee",
+      "nameZh": "测量员之馏化",
+      "nameEn": "Surveyor's Distillation"
+    },
+    {
+      "index": 24,
+      "id": "hexcasting:compare_entity",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "aqaeqded",
+      "nameZh": "分类学家之馏化",
+      "nameEn": "Taxonomer's Distillation"
+    },
+    {
+      "index": 25,
+      "id": "hexcasting:compare_item/lenient",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "qaeaqeqedqde",
+      "nameZh": "分拣员之馏化",
+      "nameEn": "Sorter's Distillation"
+    },
+    {
+      "index": 26,
+      "id": "hexcasting:conjure_block",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "qqa",
+      "nameZh": "构筑方块",
+      "nameEn": "Conjure Block"
+    },
+    {
+      "index": 27,
+      "id": "hexcasting:conjure_light",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "qqd",
+      "nameZh": "构筑光源",
+      "nameEn": "Conjure Light"
+    },
+    {
+      "index": 28,
+      "id": "hexcasting:const/double/e",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "aaq",
+      "nameZh": "欧拉之精思",
+      "nameEn": "Euler's Reflection"
+    },
+    {
+      "index": 29,
+      "id": "hexcasting:const/double/phi",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "wdded",
+      "nameZh": "和谐之精思",
+      "nameEn": "Harmony Reflection"
+    },
+    {
+      "index": 30,
+      "id": "hexcasting:const/double/pi",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "qdwdq",
+      "nameZh": "弧之精思",
+      "nameEn": "Arc's Reflection"
+    },
+    {
+      "index": 31,
+      "id": "hexcasting:const/false",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "dedq",
+      "nameZh": "假之精思",
+      "nameEn": "False Reflection"
+    },
+    {
+      "index": 32,
+      "id": "hexcasting:const/vec/0",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "qqqqq",
+      "nameZh": "向量之精思，零型",
+      "nameEn": "Vector Reflection Zero"
+    },
+    {
+      "index": 33,
+      "id": "hexcasting:const/vec/nx",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "eeeeeqa",
+      "nameZh": "向量之精思，-X型",
+      "nameEn": "Vector Reflection -X"
+    },
+    {
+      "index": 34,
+      "id": "hexcasting:const/vec/ny",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "eeeeeqw",
+      "nameZh": "向量之精思，-Y型",
+      "nameEn": "Vector Reflection -Y"
+    },
+    {
+      "index": 35,
+      "id": "hexcasting:const/vec/nz",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "eeeeeqd",
+      "nameZh": "向量之精思，-Z型",
+      "nameEn": "Vector Reflection -Z"
+    },
+    {
+      "index": 36,
+      "id": "hexcasting:construct",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "ddewedd",
+      "nameZh": "演讲者之馏化",
+      "nameEn": "Speaker's Distillation"
+    },
+    {
+      "index": 37,
+      "id": "hexcasting:construct_vec",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "eqqqqq",
+      "nameZh": "向量之提整",
+      "nameEn": "Vector Exaltation"
+    },
+    {
+      "index": 38,
+      "id": "hexcasting:craft/cypher",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "waqqqqq",
+      "nameZh": "制作杂件",
+      "nameEn": "Craft Cypher"
+    },
+    {
+      "index": 39,
+      "id": "hexcasting:create_water",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "aqawqadaq",
+      "nameZh": "制造水源",
+      "nameEn": "Create Water"
+    },
+    {
+      "index": 40,
+      "id": "hexcasting:div",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "wdedw",
+      "nameZh": "除法之馏化",
+      "nameEn": "Division Distillation"
+    },
+    {
+      "index": 41,
+      "id": "hexcasting:duplicate",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "aadaa",
+      "nameZh": "双子之分解",
+      "nameEn": "Gemini Decomposition"
+    },
+    {
+      "index": 42,
+      "id": "hexcasting:duplicate_n",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "aadaadaa",
+      "nameZh": "双子之策略",
+      "nameEn": "Gemini Gambit"
+    },
+    {
+      "index": 43,
+      "id": "hexcasting:edify",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "wqaqwd",
+      "nameZh": "启迪树苗",
+      "nameEn": "Edify Sapling"
+    },
+    {
+      "index": 44,
+      "id": "hexcasting:empty_list",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "qqaeaae",
+      "nameZh": "空无之精思",
+      "nameEn": "Vacant Reflection"
+    },
+    {
+      "index": 45,
+      "id": "hexcasting:entity_pos/eye",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "aa",
+      "nameZh": "指南针之纯化",
+      "nameEn": "Compass' Purification"
+    },
+    {
+      "index": 46,
+      "id": "hexcasting:equals",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "ad",
+      "nameZh": "相等之馏化",
+      "nameEn": "Equality Distillation"
+    },
+    {
+      "index": 47,
+      "id": "hexcasting:erase",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "qdqawwaww",
+      "nameZh": "清除物品",
+      "nameEn": "Erase Item"
+    },
+    {
+      "index": 48,
+      "id": "hexcasting:escape",
+      "modid": "hexcasting",
+      "startDir": 4,
+      "sig": "qqqaw",
+      "nameZh": "考察",
+      "nameEn": "Consideration"
+    },
+    {
+      "index": 49,
+      "id": "hexcasting:eval",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "deaqq",
+      "nameZh": "赫尔墨斯之策略",
+      "nameEn": "Hermes' Gambit"
+    },
+    {
+      "index": 50,
+      "id": "hexcasting:eval/cc",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "qwaqde",
+      "nameZh": "伊里斯之策略",
+      "nameEn": "Iris' Gambit"
+    },
+    {
+      "index": 51,
+      "id": "hexcasting:extinguish",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "ddedwdwd",
+      "nameZh": "广域熄灭",
+      "nameEn": "Extinguish Area"
+    },
+    {
+      "index": 52,
+      "id": "hexcasting:fisherman/copy",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "aada",
+      "nameZh": "渔夫之策略，第二型",
+      "nameEn": "Fisherman's Gambit II"
+    },
+    {
+      "index": 53,
+      "id": "hexcasting:flight/can_fly",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "dwdwdeweaqa",
+      "nameZh": "飞行员之纯化",
+      "nameEn": "Aviator's Purification"
+    },
+    {
+      "index": 54,
+      "id": "hexcasting:flight/range",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "awawaawq",
+      "nameZh": "隐士之飞行",
+      "nameEn": "Anchorite's Flight"
+    },
+    {
+      "index": 55,
+      "id": "hexcasting:floor",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "ewq",
+      "nameZh": "取底之纯化",
+      "nameEn": "Floor Purification"
+    },
+    {
+      "index": 56,
+      "id": "hexcasting:for_each",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "dadad",
+      "nameZh": "托特之策略",
+      "nameEn": "Thoth's Gambit"
+    },
+    {
+      "index": 57,
+      "id": "hexcasting:get_caster",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "qaq",
+      "nameZh": "意识之精思",
+      "nameEn": "Mind's Reflection"
+    },
+    {
+      "index": 58,
+      "id": "hexcasting:get_entity",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "qqqqqdaqa",
+      "nameZh": "实体之纯化",
+      "nameEn": "Entity Purification"
+    },
+    {
+      "index": 59,
+      "id": "hexcasting:get_entity_height",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "awq",
+      "nameZh": "测高仪之纯化",
+      "nameEn": "Stadiometer's Purification"
+    },
+    {
+      "index": 60,
+      "id": "hexcasting:get_entity_look",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "wa",
+      "nameZh": "照准仪之纯化",
+      "nameEn": "Alidade's Purification"
+    },
+    {
+      "index": 61,
+      "id": "hexcasting:get_entity_velocity",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "wq",
+      "nameZh": "步伐之纯化",
+      "nameEn": "Pace Purification"
+    },
+    {
+      "index": 62,
+      "id": "hexcasting:get_entity/animal",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "qqqqqdaqaawa",
+      "nameZh": "实体之纯化：动物",
+      "nameEn": "Entity Purification: Animal"
+    },
+    {
+      "index": 63,
+      "id": "hexcasting:get_entity/item",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "qqqqqdaqaaww",
+      "nameZh": "实体之纯化：物品",
+      "nameEn": "Entity Purification: Item"
+    },
+    {
+      "index": 64,
+      "id": "hexcasting:get_entity/living",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "qqqqqdaqaawd",
+      "nameZh": "实体之纯化：生物",
+      "nameEn": "Entity Purification: Living"
+    },
+    {
+      "index": 65,
+      "id": "hexcasting:get_entity/monster",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "qqqqqdaqaawq",
+      "nameZh": "实体之纯化：怪物",
+      "nameEn": "Entity Purification: Monster"
+    },
+    {
+      "index": 66,
+      "id": "hexcasting:get_entity/player",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "qqqqqdaqaawe",
+      "nameZh": "实体之纯化：玩家",
+      "nameEn": "Entity Purification: Player"
+    },
+    {
+      "index": 67,
+      "id": "hexcasting:get_media",
+      "modid": "hexcasting",
+      "startDir": 4,
+      "sig": "dde",
+      "nameZh": "媒质之精思",
+      "nameEn": "Media Reflection"
+    },
+    {
+      "index": 68,
+      "id": "hexcasting:greater_eq",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "ee",
+      "nameZh": "至大之馏化，第二型",
+      "nameEn": "Maximus Distillation II"
+    },
+    {
+      "index": 69,
+      "id": "hexcasting:halt",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "aqdee",
+      "nameZh": "卡戎之策略",
+      "nameEn": "Charon's Gambit"
+    },
+    {
+      "index": 70,
+      "id": "hexcasting:if",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "awdd",
+      "nameZh": "占卜师之提整",
+      "nameEn": "Augur's Exaltation"
+    },
+    {
+      "index": 71,
+      "id": "hexcasting:index_of",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "dedqde",
+      "nameZh": "定位器之馏化",
+      "nameEn": "Locator's Distillation"
+    },
+    {
+      "index": 72,
+      "id": "hexcasting:interop/pehkui/get",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "aawawwawwa",
+      "nameZh": "格列佛之纯化",
+      "nameEn": "Gulliver's Purification"
+    },
+    {
+      "index": 73,
+      "id": "hexcasting:last_n_list",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "ewdqdwe",
+      "nameZh": "群体之策略",
+      "nameEn": "Flock's Gambit"
+    },
+    {
+      "index": 74,
+      "id": "hexcasting:modulo",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "addwaad",
+      "nameZh": "余数之馏化",
+      "nameEn": "Modulus Distillation"
+    },
+    {
+      "index": 75,
+      "id": "hexcasting:not_equals",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "da",
+      "nameZh": "不等之馏化",
+      "nameEn": "Inequality Distillation"
+    },
+    {
+      "index": 76,
+      "id": "hexcasting:potion/slowness",
+      "modid": "hexcasting",
+      "startDir": 2,
+      "sig": "qqqqqadwawaw",
+      "nameZh": "绿阳西沉",
+      "nameEn": "Green Sun's Nadir"
+    },
+    {
+      "index": 77,
+      "id": "hexcasting:potion/weakness",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "qqqqqaqwawaw",
+      "nameZh": "白阳西沉",
+      "nameEn": "White Sun's Nadir"
+    },
+    {
+      "index": 78,
+      "id": "hexcasting:print",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "de",
+      "nameZh": "揭示",
+      "nameEn": "Reveal"
+    },
+    {
+      "index": 79,
+      "id": "hexcasting:random",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "eqqq",
+      "nameZh": "熵之精思",
+      "nameEn": "Entropy Reflection"
+    },
+    {
+      "index": 80,
+      "id": "hexcasting:raycast",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "wqaawdd",
+      "nameZh": "弓箭手之馏化",
+      "nameEn": "Archer's Distillation"
+    },
+    {
+      "index": 81,
+      "id": "hexcasting:raycast/entity",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "weaqa",
+      "nameZh": "侦查员之馏化",
+      "nameEn": "Scout's Distillation"
+    },
+    {
+      "index": 82,
+      "id": "hexcasting:read",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "aqqqqq",
+      "nameZh": "书吏之精思",
+      "nameEn": "Scribe's Reflection"
+    },
+    {
+      "index": 83,
+      "id": "hexcasting:read_into_parens",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "aqqqqqwded",
+      "nameZh": "插嵌",
+      "nameEn": "Interjection"
+    },
+    {
+      "index": 84,
+      "id": "hexcasting:read/local",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "qeewdweddw",
+      "nameZh": "雾尼之精思",
+      "nameEn": "Muninn's Reflection"
+    },
+    {
+      "index": 85,
+      "id": "hexcasting:readable",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "aqqqqqe",
+      "nameZh": "审计员之精思",
+      "nameEn": "Auditor's Reflection"
+    },
+    {
+      "index": 86,
+      "id": "hexcasting:remove_from",
+      "modid": "hexcasting",
+      "startDir": 3,
+      "sig": "edqdewaqa",
+      "nameZh": "切除器之馏化",
+      "nameEn": "Excisor's Distillation"
+    },
+    {
+      "index": 87,
+      "id": "hexcasting:replace",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "wqaeaqw",
+      "nameZh": "外科医师之提整",
+      "nameEn": "Surgeon's Exaltation"
+    },
+    {
+      "index": 88,
+      "id": "hexcasting:rotate",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "aaeaa",
+      "nameZh": "轮换之策略",
+      "nameEn": "Rotation Gambit"
+    },
+    {
+      "index": 89,
+      "id": "hexcasting:sentinel/create",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "waeawae",
+      "nameZh": "召唤哨卫",
+      "nameEn": "Summon Sentinel"
+    },
+    {
+      "index": 90,
+      "id": "hexcasting:sentinel/get_pos",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "waeawaede",
+      "nameZh": "定位哨卫",
+      "nameEn": "Locate Sentinel"
+    },
+    {
+      "index": 91,
+      "id": "hexcasting:sentinel/wayfind",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "waeawaedwa",
+      "nameZh": "寻路至哨卫",
+      "nameEn": "Wayfind Sentinel"
+    },
+    {
+      "index": 92,
+      "id": "hexcasting:singleton",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "adeeed",
+      "nameZh": "单体之纯化",
+      "nameEn": "Single's Purification"
+    },
+    {
+      "index": 93,
+      "id": "hexcasting:stack_len",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "qwaeawqaeaqa",
+      "nameZh": "群体之精思",
+      "nameEn": "Flock's Reflection"
+    },
+    {
+      "index": 94,
+      "id": "hexcasting:type_equals",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "wawdw",
+      "nameZh": "类似之馏化",
+      "nameEn": "Similarity Distillation"
+    },
+    {
+      "index": 95,
+      "id": "hexcasting:type_not_equals",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "wdwaw",
+      "nameZh": "相异之馏化",
+      "nameEn": "Dissimilarity Distillation"
+    },
+    {
+      "index": 96,
+      "id": "hexcasting:undo",
+      "modid": "hexcasting",
+      "startDir": 1,
+      "sig": "eeedw",
+      "nameZh": "消解",
+      "nameEn": "Evanition"
+    },
+    {
+      "index": 97,
+      "id": "hexcasting:unique",
+      "modid": "hexcasting",
+      "startDir": 0,
+      "sig": "aweaqa",
+      "nameZh": "唯一之纯化",
+      "nameEn": "Uniqueness Purification"
+    },
+    {
+      "index": 98,
+      "id": "hexcasting:write/local",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "eqqwawqaaw",
+      "nameZh": "福金之策略",
+      "nameEn": "Huginn's Gambit"
+    },
+    {
+      "index": 99,
+      "id": "hexcasting:xor",
+      "modid": "hexcasting",
+      "startDir": 5,
+      "sig": "dwa",
+      "nameZh": "互斥之馏化",
+      "nameEn": "Exclusion Distillation"
+    },
+    {
+      "index": 100,
+      "id": "hexal:armour",
+      "modid": "hexal",
+      "startDir": 5,
+      "sig": "wqqqqw",
+      "nameZh": "乡绅之纯化",
+      "nameEn": "Squire's Purification"
+    },
+    {
+      "index": 101,
+      "id": "hexal:breath",
+      "modid": "hexal",
+      "startDir": 5,
+      "sig": "aqawdwaqawd",
+      "nameZh": "潜水员之纯化",
+      "nameEn": "Diver's Purification"
+    },
+    {
+      "index": 102,
+      "id": "hexal:everbook/delete",
+      "modid": "hexal",
+      "startDir": 2,
+      "sig": "qwqqqwqaww",
+      "nameZh": "忘川之策略",
+      "nameEn": "Lethe's Gambit"
+    },
+    {
+      "index": 103,
+      "id": "hexal:factorial",
+      "modid": "hexal",
+      "startDir": 2,
+      "sig": "wawdedwaw",
+      "nameZh": "阶乘之纯化",
+      "nameEn": "Factorial Purification"
+    },
+    {
+      "index": 104,
+      "id": "hexal:freeze",
+      "modid": "hexal",
+      "startDir": 4,
+      "sig": "weeeweedada",
+      "nameZh": "冻结",
+      "nameEn": "Freeze"
+    },
+    {
+      "index": 105,
+      "id": "hexal:gate/mark",
+      "modid": "hexal",
+      "startDir": 4,
+      "sig": "qaqeede",
+      "nameZh": "开启门径",
+      "nameEn": "Gate's Opening"
+    },
+    {
+      "index": 106,
+      "id": "hexal:health",
+      "modid": "hexal",
+      "startDir": 5,
+      "sig": "aqwawqa",
+      "nameZh": "护士之纯化",
+      "nameEn": "Nurse's Purification"
+    },
+    {
+      "index": 107,
+      "id": "hexal:light_level",
+      "modid": "hexal",
+      "startDir": 0,
+      "sig": "qedqde",
+      "nameZh": "灯夫之纯化",
+      "nameEn": "Lamplighter's Purification"
+    },
+    {
+      "index": 108,
+      "id": "hexal:link/comm/num",
+      "modid": "hexal",
+      "startDir": 2,
+      "sig": "aweeeeewaa",
+      "nameZh": "邮政局长之精思",
+      "nameEn": "Postmaster's Reflection"
+    },
+    {
+      "index": 109,
+      "id": "hexal:link/comm/read",
+      "modid": "hexal",
+      "startDir": 0,
+      "sig": "weeeeew",
+      "nameZh": "朗诵之精思",
+      "nameEn": "Recitation Reflection"
+    },
+    {
+      "index": 110,
+      "id": "hexal:link/comm/send",
+      "modid": "hexal",
+      "startDir": 5,
+      "sig": "qqqqqwdeddw",
+      "nameZh": "发送Iota",
+      "nameEn": "Send Iota"
+    },
+    {
+      "index": 111,
+      "id": "hexal:link/get",
+      "modid": "hexal",
+      "startDir": 1,
+      "sig": "eqqqqqaww",
+      "nameZh": "电话簿之纯化",
+      "nameEn": "Phonebook Purification"
+    },
+    {
+      "index": 112,
+      "id": "hexal:link/get_index",
+      "modid": "hexal",
+      "startDir": 3,
+      "sig": "aeqqqqqawwd",
+      "nameZh": "识别之纯化",
+      "nameEn": "Recognition Purification"
+    },
+    {
+      "index": 113,
+      "id": "hexal:mote/contained_type/get",
+      "modid": "hexal",
+      "startDir": 0,
+      "sig": "dwqqqqqwddww",
+      "nameZh": "盘货之精思",
+      "nameEn": "Stocktake Reflection"
+    },
+    {
+      "index": 114,
+      "id": "hexal:mote/split",
+      "modid": "hexal",
+      "startDir": 1,
+      "sig": "eaqaaw",
+      "nameZh": "拆分之策略",
+      "nameEn": "Splitting Gambit"
+    },
+    {
+      "index": 115,
+      "id": "hexal:mote/storage/bind",
+      "modid": "hexal",
+      "startDir": 5,
+      "sig": "qaqwqaqwqaq",
+      "nameZh": "绑定储库",
+      "nameEn": "Bind Storage"
+    },
+    {
+      "index": 116,
+      "id": "hexal:mote/trade",
+      "modid": "hexal",
+      "startDir": 5,
+      "sig": "awdedwaeqded",
+      "nameZh": "交易",
+      "nameEn": "Trade"
+    },
+    {
+      "index": 117,
+      "id": "hexal:mote/use_on",
+      "modid": "hexal",
+      "startDir": 1,
+      "sig": "qqqwqqqqaa",
+      "nameZh": "使用物品",
+      "nameEn": "Use Item On"
+    },
+    {
+      "index": 118,
+      "id": "hexal:particles",
+      "modid": "hexal",
+      "startDir": 0,
+      "sig": "eqqqqa",
+      "nameZh": "粒子",
+      "nameEn": "Particles"
+    },
+    {
+      "index": 119,
+      "id": "hexal:running/mul",
+      "modid": "hexal",
+      "startDir": 0,
+      "sig": "qaawaaq",
+      "nameZh": "前缀积之纯化",
+      "nameEn": "Running Product Purification"
+    },
+    {
+      "index": 120,
+      "id": "hexal:running/sum",
+      "modid": "hexal",
+      "startDir": 4,
+      "sig": "aea",
+      "nameZh": "前缀和之纯化",
+      "nameEn": "Running Sum Purification"
+    },
+    {
+      "index": 121,
+      "id": "hexal:toughness",
+      "modid": "hexal",
+      "startDir": 1,
+      "sig": "aeqqqqea",
+      "nameZh": "拳击手之纯化",
+      "nameEn": "Boxer's Purification"
+    },
+    {
+      "index": 122,
+      "id": "hexal:wisp/move/speed/get",
+      "modid": "hexal",
+      "startDir": 1,
+      "sig": "eeewdqdee",
+      "nameZh": "速度计之精思",
+      "nameEn": "Speedometer's Reflection"
+    },
+    {
+      "index": 123,
+      "id": "hexal:wisp/move/target/get",
+      "modid": "hexal",
+      "startDir": 1,
+      "sig": "ewdwewdew",
+      "nameZh": "开拓者之精思",
+      "nameEn": "Pathfinder's Reflection"
+    },
+    {
+      "index": 124,
+      "id": "hexal:wisp/summon/projectile",
+      "modid": "hexal",
+      "startDir": 5,
+      "sig": "aqaeqeeeee",
+      "nameZh": "召唤弹射式咒灵",
+      "nameEn": "Summon Projectile Wisp"
+    },
+    {
+      "index": 125,
+      "id": "hexal:wisp/trigger/comm",
+      "modid": "hexal",
+      "startDir": 1,
+      "sig": "aqqqqqwdeddw",
+      "nameZh": "监听",
+      "nameEn": "Listen"
+    },
+    {
+      "index": 126,
+      "id": "hexal:wisp/trigger/move",
+      "modid": "hexal",
+      "startDir": 1,
+      "sig": "eqwawqwaqww",
+      "nameZh": "巡航",
+      "nameEn": "Wander"
+    },
+    {
+      "index": 127,
+      "id": "hexal:wisp/trigger/tick",
+      "modid": "hexal",
+      "startDir": 5,
+      "sig": "aqawded",
+      "nameZh": "延迟咒灵",
+      "nameEn": "Delay Wisp"
+    },
+    {
+      "index": 128,
+      "id": "moreiotas:get_entity/type",
+      "modid": "moreiotas",
+      "startDir": 0,
+      "sig": "dadqqqqqdad",
+      "nameZh": "实体之馏化：类型",
+      "nameEn": "Entity Distillation: Type"
+    },
+    {
+      "index": 129,
+      "id": "moreiotas:item/inventory/items",
+      "modid": "moreiotas",
+      "startDir": 0,
+      "sig": "dewqa",
+      "nameZh": "收集者之馏化",
+      "nameEn": "Collector's Distillation"
+    },
+    {
+      "index": 130,
+      "id": "moreiotas:item/inventory/stacks",
+      "modid": "moreiotas",
+      "startDir": 0,
+      "sig": "aqwed",
+      "nameZh": "囤积者之馏化",
+      "nameEn": "Hoarder's Distillation"
+    },
+    {
+      "index": 131,
+      "id": "moreiotas:item/main_hand",
+      "modid": "moreiotas",
+      "startDir": 1,
+      "sig": "adeq",
+      "nameZh": "决斗士之纯化",
+      "nameEn": "Duelist's Purification"
+    },
+    {
+      "index": 132,
+      "id": "moreiotas:item/make",
+      "modid": "moreiotas",
+      "startDir": 1,
+      "sig": "adeeedew",
+      "nameZh": "司库之馏化",
+      "nameEn": "Treasurer's Distillation"
+    },
+    {
+      "index": 133,
+      "id": "moreiotas:item/off_hand",
+      "modid": "moreiotas",
+      "startDir": 1,
+      "sig": "qeda",
+      "nameZh": "持盾士之纯化",
+      "nameEn": "Shieldbearer's Purification"
+    },
+    {
+      "index": 134,
+      "id": "moreiotas:matrix/determinant",
+      "modid": "moreiotas",
+      "startDir": 4,
+      "sig": "aeawwaeawaw",
+      "nameZh": "行列式之纯化",
+      "nameEn": "Determinant Purification"
+    },
+    {
+      "index": 135,
+      "id": "moreiotas:matrix/identity",
+      "modid": "moreiotas",
+      "startDir": 3,
+      "sig": "awwaeawwaqw",
+      "nameZh": "单位阵之纯化",
+      "nameEn": "Identity Purification"
+    },
+    {
+      "index": 136,
+      "id": "moreiotas:matrix/inverse",
+      "modid": "moreiotas",
+      "startDir": 4,
+      "sig": "wwdqdwwdqaq",
+      "nameZh": "逆阵之纯化",
+      "nameEn": "Inverse Purification"
+    },
+    {
+      "index": 137,
+      "id": "moreiotas:matrix/zero",
+      "modid": "moreiotas",
+      "startDir": 3,
+      "sig": "awwaeawwa",
+      "nameZh": "零阵之馏化",
+      "nameEn": "Zero Distillation"
+    },
+    {
+      "index": 138,
+      "id": "moreiotas:string/action",
+      "modid": "moreiotas",
+      "startDir": 5,
+      "sig": "wdwewdwdw",
+      "nameZh": "图案师之纯化",
+      "nameEn": "Patternmaster's Purification"
+    },
+    {
+      "index": 139,
+      "id": "moreiotas:string/block/get",
+      "modid": "moreiotas",
+      "startDir": 1,
+      "sig": "awqwawqe",
+      "nameZh": "读者之纯化",
+      "nameEn": "Reader's Purification"
+    },
+    {
+      "index": 140,
+      "id": "moreiotas:string/block/set",
+      "modid": "moreiotas",
+      "startDir": 4,
+      "sig": "dwewdweq",
+      "nameZh": "书写",
+      "nameEn": "Write"
+    },
+    {
+      "index": 141,
+      "id": "moreiotas:string/chat/all",
+      "modid": "moreiotas",
+      "startDir": 1,
+      "sig": "wded",
+      "nameZh": "听者之精思",
+      "nameEn": "Listener's Reflection"
+    },
+    {
+      "index": 142,
+      "id": "moreiotas:string/chat/caster",
+      "modid": "moreiotas",
+      "startDir": 1,
+      "sig": "waqa",
+      "nameZh": "耳语之精思",
+      "nameEn": "Whisper Reflection"
+    },
+    {
+      "index": 143,
+      "id": "moreiotas:string/chat/prefix/get",
+      "modid": "moreiotas",
+      "startDir": 0,
+      "sig": "ewded",
+      "nameZh": "筛具之精思",
+      "nameEn": "Sifter's Reflection"
+    },
+    {
+      "index": 144,
+      "id": "moreiotas:string/chat/prefix/set",
+      "modid": "moreiotas",
+      "startDir": 2,
+      "sig": "qwaqa",
+      "nameZh": "筛具之策略",
+      "nameEn": "Sifter's Gambit"
+    },
+    {
+      "index": 145,
+      "id": "moreiotas:string/empty",
+      "modid": "moreiotas",
+      "startDir": 2,
+      "sig": "awdwa",
+      "nameZh": "空串之精思",
+      "nameEn": "Blank Reflection"
+    },
+    {
+      "index": 146,
+      "id": "moreiotas:string/newline",
+      "modid": "moreiotas",
+      "startDir": 1,
+      "sig": "waawaw",
+      "nameZh": "断句之精思",
+      "nameEn": "Breaking Reflection"
+    },
+    {
+      "index": 147,
+      "id": "moreiotas:string/parse",
+      "modid": "moreiotas",
+      "startDir": 1,
+      "sig": "aqwaq",
+      "nameZh": "输入之纯化",
+      "nameEn": "Input Purification"
+    },
+    {
+      "index": 148,
+      "id": "moreiotas:string/space",
+      "modid": "moreiotas",
+      "startDir": 2,
+      "sig": "awdwaaww",
+      "nameZh": "空格之精思",
+      "nameEn": "Spacing Reflection"
+    },
+    {
+      "index": 149,
+      "id": "moreiotas:string/split",
+      "modid": "moreiotas",
+      "startDir": 1,
+      "sig": "aqwaqa",
+      "nameZh": "分串之馏化",
+      "nameEn": "Separation Distillation"
+    },
+    {
+      "index": 150,
+      "id": "moreiotas:type/entity",
+      "modid": "moreiotas",
+      "startDir": 3,
+      "sig": "qawde",
+      "nameZh": "内科医师之纯化",
+      "nameEn": "Physician's Purification"
+    },
+    {
+      "index": 151,
+      "id": "moreiotas:type/iota",
+      "modid": "moreiotas",
+      "startDir": 3,
+      "sig": "awd",
+      "nameZh": "分类学家之纯化",
+      "nameEn": "Classifier's Purification"
+    },
+    {
+      "index": 152,
+      "id": "hexical:am_enlightened",
+      "modid": "hexical",
+      "startDir": 2,
+      "sig": "awqaqqq",
+      "nameZh": "显圣之纯化",
+      "nameEn": "Epiphany Purification"
+    },
+    {
+      "index": 153,
+      "id": "hexical:atalanta",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "aqdea",
+      "nameZh": "阿塔兰忒之策略",
+      "nameEn": "Atalanta's Gambit"
+    },
+    {
+      "index": 154,
+      "id": "hexical:autograph",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "wwqqqqq",
+      "nameZh": "签名",
+      "nameEn": "Autograph"
+    },
+    {
+      "index": 155,
+      "id": "hexical:blockstate_book",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "qaqqqqqeawa",
+      "nameZh": "书之纯化",
+      "nameEn": "Book Purification"
+    },
+    {
+      "index": 156,
+      "id": "hexical:blockstate_crop",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "qaqqqqqwaea",
+      "nameZh": "农夫之纯化",
+      "nameEn": "Farmer's Purification"
+    },
+    {
+      "index": 157,
+      "id": "hexical:breedable",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "awaaqdqaawa",
+      "nameZh": "繁衍之纯化",
+      "nameEn": "Reproduction Purification"
+    },
+    {
+      "index": 158,
+      "id": "hexical:burning_time",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "eewdead",
+      "nameZh": "炼狱之纯化，第二型",
+      "nameEn": "Inferno Purification II"
+    },
+    {
+      "index": 159,
+      "id": "hexical:can_prestidigitate",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "wqaqwqaqw",
+      "nameZh": "改易之纯化",
+      "nameEn": "Alteration Purification"
+    },
+    {
+      "index": 160,
+      "id": "hexical:castor",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "adadee",
+      "nameZh": "卡斯托耳之策略",
+      "nameEn": "Castor's Gambit"
+    },
+    {
+      "index": 161,
+      "id": "hexical:clear_shelf",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "edeedade",
+      "nameZh": "图书管理员之策略，第二型",
+      "nameEn": "Librarian's Gambit II"
+    },
+    {
+      "index": 162,
+      "id": "hexical:click",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "eqqadaq",
+      "nameZh": "幻听咔哒",
+      "nameEn": "Hallucinate Click"
+    },
+    {
+      "index": 163,
+      "id": "hexical:conjure_hexburst",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "aadaadqaq",
+      "nameZh": "构筑咒术星爆糖",
+      "nameEn": "Conjure Hexburst"
+    },
+    {
+      "index": 164,
+      "id": "hexical:conjure_speck",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "ade",
+      "nameZh": "构筑视斑",
+      "nameEn": "Conjure Speck"
+    },
+    {
+      "index": 165,
+      "id": "hexical:count_max_stack",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "edeeweeew",
+      "nameZh": "库房之纯化",
+      "nameEn": "Warehouse Purification"
+    },
+    {
+      "index": 166,
+      "id": "hexical:damage_max_stack",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "qqwqqqwaqe",
+      "nameZh": "脆弱性之纯化",
+      "nameEn": "Fragility Purification"
+    },
+    {
+      "index": 167,
+      "id": "hexical:damage_stack",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "eeweeewdeq",
+      "nameZh": "损耗之纯化",
+      "nameEn": "Deterioration Purification"
+    },
+    {
+      "index": 168,
+      "id": "hexical:deserialize_pattern",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "wqqqaqwd",
+      "nameZh": "Calligrapher's Purification",
+      "nameEn": "Calligrapher's Purification"
+    },
+    {
+      "index": 169,
+      "id": "hexical:draw_pattern",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "eadqqqa",
+      "nameZh": "Handwriting Distillation",
+      "nameEn": "Handwriting Distillation"
+    },
+    {
+      "index": 170,
+      "id": "hexical:dye",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "dwaqqw",
+      "nameZh": "染色",
+      "nameEn": "Dye"
+    },
+    {
+      "index": 171,
+      "id": "hexical:edible",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "adaqqqdd",
+      "nameZh": "可食性之纯化",
+      "nameEn": "Edibility Purification"
+    },
+    {
+      "index": 172,
+      "id": "hexical:entity_width",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "dwe",
+      "nameZh": "卡尺之纯化",
+      "nameEn": "Caliper's Purification"
+    },
+    {
+      "index": 173,
+      "id": "hexical:env_ambit",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "wawaw",
+      "nameZh": "Ambit Purification",
+      "nameEn": "Ambit Purification"
+    },
+    {
+      "index": 174,
+      "id": "hexical:env_arch_lamp",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "waaqqqaqwdd",
+      "nameZh": "Grand Wish Reflection",
+      "nameEn": "Grand Wish Reflection"
+    },
+    {
+      "index": 175,
+      "id": "hexical:env_circle",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "waaqdeaqwqae",
+      "nameZh": "Constructed Reflection",
+      "nameEn": "Constructed Reflection"
+    },
+    {
+      "index": 176,
+      "id": "hexical:env_evocation",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "waaqeaqa",
+      "nameZh": "Evocation Reflection",
+      "nameEn": "Evocation Reflection"
+    },
+    {
+      "index": 177,
+      "id": "hexical:env_hand_lamp",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "waaqdqdded",
+      "nameZh": "Wish Reflection",
+      "nameEn": "Wish Reflection"
+    },
+    {
+      "index": 178,
+      "id": "hexical:env_offhand",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "qaqqqwaaq",
+      "nameZh": "Dexterity Reflection",
+      "nameEn": "Dexterity Reflection"
+    },
+    {
+      "index": 179,
+      "id": "hexical:env_packaged_hex",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "waaqwwaqqqqq",
+      "nameZh": "Device Reflection",
+      "nameEn": "Device Reflection"
+    },
+    {
+      "index": 180,
+      "id": "hexical:env_staff",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "waaq",
+      "nameZh": "Staff Reflection",
+      "nameEn": "Staff Reflection"
+    },
+    {
+      "index": 181,
+      "id": "hexical:erase_grimoire",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "aqwqaqded",
+      "nameZh": "擦除咒典",
+      "nameEn": "Erase Grimoire"
+    },
+    {
+      "index": 182,
+      "id": "hexical:fluid_raycast",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "wqqaqwede",
+      "nameZh": "海军之馏化",
+      "nameEn": "Naval Distillation"
+    },
+    {
+      "index": 183,
+      "id": "hexical:garbage",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "aqawde",
+      "nameZh": "Garbage Reflection",
+      "nameEn": "Garbage Reflection"
+    },
+    {
+      "index": 184,
+      "id": "hexical:get_air",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "wwaade",
+      "nameZh": "窒息之纯化",
+      "nameEn": "Suffocation Purification"
+    },
+    {
+      "index": 185,
+      "id": "hexical:get_arch_lamp_position",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "qaqwddedqdd",
+      "nameZh": "大精灵之精思：空间型",
+      "nameEn": "Archgenie Reflection: Spatial"
+    },
+    {
+      "index": 186,
+      "id": "hexical:get_arch_lamp_rotation",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "qaqwddedadw",
+      "nameZh": "大精灵之精思：旋转型",
+      "nameEn": "Archgenie Reflection: Rotational"
+    },
+    {
+      "index": 187,
+      "id": "hexical:get_arch_lamp_velocity",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "qaqwddedqew",
+      "nameZh": "大精灵之精思：运动型",
+      "nameEn": "Archgenie Reflection: Kinetic"
+    },
+    {
+      "index": 188,
+      "id": "hexical:get_effect_amplifier",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "wqqqaqwa",
+      "nameZh": "浓度之馏化",
+      "nameEn": "Concentration Distillation"
+    },
+    {
+      "index": 189,
+      "id": "hexical:get_effect_category",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "wqqqaawd",
+      "nameZh": "药性之纯化",
+      "nameEn": "Condition Purification"
+    },
+    {
+      "index": 190,
+      "id": "hexical:get_effect_duration",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "wqqqaqwdd",
+      "nameZh": "效除之馏化",
+      "nameEn": "Clearance Distillation"
+    },
+    {
+      "index": 191,
+      "id": "hexical:get_effects_entity",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "wqqq",
+      "nameZh": "诊断之纯化",
+      "nameEn": "Diagnosis Purification"
+    },
+    {
+      "index": 192,
+      "id": "hexical:get_effects_item",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "wqqqadee",
+      "nameZh": "处方之纯化",
+      "nameEn": "Prescription Purification"
+    },
+    {
+      "index": 193,
+      "id": "hexical:get_enchantment_strength",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "waqwwqaweede",
+      "nameZh": "咒能之馏化",
+      "nameEn": "Charm Distillation"
+    },
+    {
+      "index": 194,
+      "id": "hexical:get_hand_lamp_position",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "qwddedqdd",
+      "nameZh": "精灵之精思：空间型",
+      "nameEn": "Genie Reflection: Spatial"
+    },
+    {
+      "index": 195,
+      "id": "hexical:get_hand_lamp_rotation",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "qwddedadw",
+      "nameZh": "精灵之精思：旋转型",
+      "nameEn": "Genie Reflection: Rotational"
+    },
+    {
+      "index": 196,
+      "id": "hexical:get_hand_lamp_use_time",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "qwddedqwddwa",
+      "nameZh": "精灵之精思：时间型",
+      "nameEn": "Genie Reflection: Temporal"
+    },
+    {
+      "index": 197,
+      "id": "hexical:get_hand_lamp_velocity",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "qwddedqew",
+      "nameZh": "精灵之精思：运动型",
+      "nameEn": "Genie Reflection: Kinetic"
+    },
+    {
+      "index": 198,
+      "id": "hexical:get_health",
+      "modid": "hexical",
+      "startDir": 2,
+      "sig": "wddwaqqwawq",
+      "nameZh": "生命力之纯化",
+      "nameEn": "Vitality Purification"
+    },
+    {
+      "index": 199,
+      "id": "hexical:get_hunger",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "adaqqqddqe",
+      "nameZh": "卡路里之纯化",
+      "nameEn": "Calorie Purification"
+    },
+    {
+      "index": 200,
+      "id": "hexical:get_mainhand_stack",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "qaqqqq",
+      "nameZh": "工具之纯化",
+      "nameEn": "Tool Purification"
+    },
+    {
+      "index": 201,
+      "id": "hexical:get_max_air",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "wwaadee",
+      "nameZh": "双肺之纯化",
+      "nameEn": "Lung Purification"
+    },
+    {
+      "index": 202,
+      "id": "hexical:get_offhand_stack",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "edeeee",
+      "nameZh": "配饰之纯化",
+      "nameEn": "Accessory Purification"
+    },
+    {
+      "index": 203,
+      "id": "hexical:get_player_hunger",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "qqqadaddw",
+      "nameZh": "饥饿之纯化",
+      "nameEn": "Hunger Purification"
+    },
+    {
+      "index": 204,
+      "id": "hexical:get_player_saturation",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "qqqadaddq",
+      "nameZh": "耐力之纯化",
+      "nameEn": "Stamina Purification"
+    },
+    {
+      "index": 205,
+      "id": "hexical:get_saturation",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "adaqqqddqw",
+      "nameZh": "饱和之纯化",
+      "nameEn": "Satiation Purification"
+    },
+    {
+      "index": 206,
+      "id": "hexical:get_telepathy",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "wqqadaw",
+      "nameZh": "心灵感应之精思",
+      "nameEn": "Telepathic Reflection"
+    },
+    {
+      "index": 207,
+      "id": "hexical:has_arch_lamp",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "qaqwddedqeed",
+      "nameZh": "大精灵之纯化",
+      "nameEn": "Archgenie Purification"
+    },
+    {
+      "index": 208,
+      "id": "hexical:iota_speck",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "adeeaqa",
+      "nameZh": "更改视斑",
+      "nameEn": "Alter Speck"
+    },
+    {
+      "index": 209,
+      "id": "hexical:is_baby",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "awaqdwaaw",
+      "nameZh": "青春之纯化",
+      "nameEn": "Youth Purification"
+    },
+    {
+      "index": 210,
+      "id": "hexical:is_brainswept",
+      "modid": "hexical",
+      "startDir": 2,
+      "sig": "qqqaqqq",
+      "nameZh": "感知之纯化",
+      "nameEn": "Sentience Purification"
+    },
+    {
+      "index": 211,
+      "id": "hexical:is_burning",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "qqwaqda",
+      "nameZh": "炼狱之纯化",
+      "nameEn": "Inferno Purification"
+    },
+    {
+      "index": 212,
+      "id": "hexical:is_meat",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "adaqqqddaed",
+      "nameZh": "肉类之纯化",
+      "nameEn": "Flesh Purification"
+    },
+    {
+      "index": 213,
+      "id": "hexical:is_snack",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "adaqqqddaq",
+      "nameZh": "甜点之纯化",
+      "nameEn": "Dessert Purification"
+    },
+    {
+      "index": 214,
+      "id": "hexical:is_sprinting",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "eaq",
+      "nameZh": "赛车手之纯化",
+      "nameEn": "Racer's Purification"
+    },
+    {
+      "index": 215,
+      "id": "hexical:is_wet",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "qqqqwaadq",
+      "nameZh": "末影人之纯化",
+      "nameEn": "Enderman's Purification"
+    },
+    {
+      "index": 216,
+      "id": "hexical:janus",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "aadee",
+      "nameZh": "雅努斯之策略",
+      "nameEn": "Janus' Gambit"
+    },
+    {
+      "index": 217,
+      "id": "hexical:jumping",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "qaqdaqqa",
+      "nameZh": "腾跃之精思",
+      "nameEn": "Leaping Reflection"
+    },
+    {
+      "index": 218,
+      "id": "hexical:key_shelf",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "qaqqadaq",
+      "nameZh": "图书管理员之纯化",
+      "nameEn": "Librarian's Purification"
+    },
+    {
+      "index": 219,
+      "id": "hexical:kill_specklike",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "adeaqde",
+      "nameZh": "驱散视斑",
+      "nameEn": "Dismiss Speck"
+    },
+    {
+      "index": 220,
+      "id": "hexical:lamp_finale",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "aaddaddad",
+      "nameZh": "终局之精思",
+      "nameEn": "Finale Reflection"
+    },
+    {
+      "index": 221,
+      "id": "hexical:lifetime_specklike",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "adeqqaawdd",
+      "nameZh": "计时视斑",
+      "nameEn": "Time Speck"
+    },
+    {
+      "index": 222,
+      "id": "hexical:mage_hand",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "aaqqaeea",
+      "nameZh": "法师之手",
+      "nameEn": "Mage Hand"
+    },
+    {
+      "index": 223,
+      "id": "hexical:mage_mouth",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "aaqqadaa",
+      "nameZh": "Mage Mouth",
+      "nameEn": "Mage Mouth"
+    },
+    {
+      "index": 224,
+      "id": "hexical:magic_missile",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "qaqww",
+      "nameZh": "魔法飞弹",
+      "nameEn": "Magic Missile"
+    },
+    {
+      "index": 225,
+      "id": "hexical:modify_block_bouncy",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "deeqa",
+      "nameZh": "改进方块：弹性",
+      "nameEn": "Modify Block: Bouncy"
+    },
+    {
+      "index": 226,
+      "id": "hexical:modify_block_energized",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "deewad",
+      "nameZh": "改进方块：激能",
+      "nameEn": "Modify Block: Energized"
+    },
+    {
+      "index": 227,
+      "id": "hexical:modify_block_ephemeral",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "deewwaawd",
+      "nameZh": "改进方块：消逝",
+      "nameEn": "Modify Block: Ephemeral"
+    },
+    {
+      "index": 228,
+      "id": "hexical:modify_block_replaceable",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "deewqaqqqqq",
+      "nameZh": "改进方块：可替",
+      "nameEn": "Modify Block: Replaceable"
+    },
+    {
+      "index": 229,
+      "id": "hexical:modify_block_volatile",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "deewedeeeee",
+      "nameZh": "改进方块：失稳",
+      "nameEn": "Modify Block: Volatile"
+    },
+    {
+      "index": 230,
+      "id": "hexical:move_specklike",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "adeqaa",
+      "nameZh": "移动视斑",
+      "nameEn": "Move Speck"
+    },
+    {
+      "index": 231,
+      "id": "hexical:moving_down",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "dedwdq",
+      "nameZh": "后撤之精思",
+      "nameEn": "Retreat Reflection"
+    },
+    {
+      "index": 232,
+      "id": "hexical:moving_left",
+      "modid": "hexical",
+      "startDir": 2,
+      "sig": "edead",
+      "nameZh": "左躲之精思",
+      "nameEn": "Dodge Reflection"
+    },
+    {
+      "index": 233,
+      "id": "hexical:moving_right",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "qaqda",
+      "nameZh": "右避之精思",
+      "nameEn": "Evade Reflection"
+    },
+    {
+      "index": 234,
+      "id": "hexical:perlin",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "qawedqdq",
+      "nameZh": "柏林之馏化",
+      "nameEn": "Perlin Distillation"
+    },
+    {
+      "index": 235,
+      "id": "hexical:piercing_raycast",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "wqqddqeqddq",
+      "nameZh": "轨道炮之提整",
+      "nameEn": "Railgun Exaltation"
+    },
+    {
+      "index": 236,
+      "id": "hexical:pigment_specklike",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "adeqqaq",
+      "nameZh": "染色视斑",
+      "nameEn": "Paint Speck"
+    },
+    {
+      "index": 237,
+      "id": "hexical:pling",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "eqqqada",
+      "nameZh": "幻听扣弦",
+      "nameEn": "Hallucinate Pling"
+    },
+    {
+      "index": 238,
+      "id": "hexical:pollux",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "dadaqq",
+      "nameZh": "波吕克斯之策略",
+      "nameEn": "Pollux's Gambit"
+    },
+    {
+      "index": 239,
+      "id": "hexical:roll_specklike",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "adeqqqqq",
+      "nameZh": "滚转视斑",
+      "nameEn": "Roll Speck"
+    },
+    {
+      "index": 240,
+      "id": "hexical:rotate_specklike",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "adeaw",
+      "nameZh": "旋转视斑",
+      "nameEn": "Rotate Speck"
+    },
+    {
+      "index": 241,
+      "id": "hexical:send_telepathy",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "qqqqwaqa",
+      "nameZh": "传递思维",
+      "nameEn": "Send Thought"
+    },
+    {
+      "index": 242,
+      "id": "hexical:shader_lines",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "eedwwawwdee",
+      "nameZh": "Visualize Forms",
+      "nameEn": "Visualize Forms"
+    },
+    {
+      "index": 243,
+      "id": "hexical:shader_owl",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "edewawede",
+      "nameZh": "Pierce Darkness",
+      "nameEn": "Pierce Darkness"
+    },
+    {
+      "index": 244,
+      "id": "hexical:shuffle_pattern",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "aqqqdae",
+      "nameZh": "图案制作师之馏化",
+      "nameEn": "Glyphmaker's Distillation"
+    },
+    {
+      "index": 245,
+      "id": "hexical:simulate_firework",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "dedwaqwqqwqa",
+      "nameZh": "模拟烟花",
+      "nameEn": "Simulate Firework"
+    },
+    {
+      "index": 246,
+      "id": "hexical:sisyphus",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "qaqwede",
+      "nameZh": "西西弗斯之策略",
+      "nameEn": "Sisyphus' Gambit"
+    },
+    {
+      "index": 247,
+      "id": "hexical:size_specklike",
+      "modid": "hexical",
+      "startDir": 3,
+      "sig": "adeeqed",
+      "nameZh": "缩放视斑",
+      "nameEn": "Resize Speck"
+    },
+    {
+      "index": 248,
+      "id": "hexical:sleight",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "aaqqadeeeq",
+      "nameZh": "花招",
+      "nameEn": "Sleight"
+    },
+    {
+      "index": 249,
+      "id": "hexical:sneaking",
+      "modid": "hexical",
+      "startDir": 5,
+      "sig": "wede",
+      "nameZh": "Stealthy Reflection",
+      "nameEn": "Stealthy Reflection"
+    },
+    {
+      "index": 250,
+      "id": "hexical:soroban_decrement",
+      "modid": "hexical",
+      "startDir": 2,
+      "sig": "waqdee",
+      "nameZh": "珠算之精思，第二型",
+      "nameEn": "Soroban Reflection II"
+    },
+    {
+      "index": 251,
+      "id": "hexical:soroban_increment",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "wdeaqq",
+      "nameZh": "珠算之精思",
+      "nameEn": "Soroban Reflection"
+    },
+    {
+      "index": 252,
+      "id": "hexical:soroban_reset",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "qdeeaae",
+      "nameZh": "珠算之策略",
+      "nameEn": "Soroban Gambit"
+    },
+    {
+      "index": 253,
+      "id": "hexical:spike",
+      "modid": "hexical",
+      "startDir": 0,
+      "sig": "qdqdqdqdww",
+      "nameZh": "构筑尖刺",
+      "nameEn": "Conjure Spike"
+    },
+    {
+      "index": 254,
+      "id": "hexical:themis",
+      "modid": "hexical",
+      "startDir": 4,
+      "sig": "dwaad",
+      "nameZh": "忒弥斯之策略",
+      "nameEn": "Themis' Gambit"
+    },
+    {
+      "index": 255,
+      "id": "hexical:theodolite",
+      "modid": "hexical",
+      "startDir": 1,
+      "sig": "wqaa",
+      "nameZh": "经纬仪之纯化",
+      "nameEn": "Theodolite's Purification"
+    }
+  ]
+}

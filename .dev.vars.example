@@ -1,0 +1,14 @@
+# Cloudflare Pages Functions 本地开发环境变量（复制为 .dev.vars 使用，勿提交真实密钥）
+CONTEST_SALT=hexathon-s1-dev-salt-change-in-production
+BOT_SHARED_SECRET=dev-bot-shared-secret-change-me
+ADMIN_SECRET=dev-admin-secret-change-me
+
+# Cloudflare Turnstile（本地留空则自动跳过服务端校验；生产必填）
+TURNSTILE_SECRET_KEY=
+VITE_TURNSTILE_SITE_KEY=
+
+# 可选：主群 group_openid 白名单（逗号分隔；服务端与机器人双重校验）
+ALLOWED_GROUP_OPENIDS=
+
+# 可选：预设特邀评委 open_id（逗号分隔，机器人绑定时自动授予 judge 身份）
+PRESET_JUDGE_OPENIDS=

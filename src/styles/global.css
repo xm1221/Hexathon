@@ -1,0 +1,210 @@
+@import "tailwindcss";
+@import "@hexcasting-cn/hex-renderer/styles";
+@import "@hexcasting-cn/hex-editor/styles";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --surface: #f8f6fb;
+  --surface-elevated: #ffffff;
+  --surface-soft: #f2eef8;
+  --card: #ffffff;
+  --ink: #1b1526;
+  --ink-muted: #5a526b;
+  --ink-faint: #7b728d;
+  --border: #e5dfef;
+  --brand: #7e3af2;
+  --brand-hover: #6c2bd9;
+  --brand-soft: #f3ecfc;
+  --brand-border: #d9c7f7;
+  --amethyst: #914b97;
+  --slate-board: #121626;
+
+  /* 映射宿主令牌至 @hexcasting-cn/* 子包 */
+  --hex-brand: var(--brand);
+  --hex-brand-soft: rgba(126, 58, 242, 0.08);
+  --hex-brand-border: var(--brand-border);
+  --hex-border: var(--border);
+  --hex-surface: var(--surface);
+  --hex-surface-elevated: var(--surface-elevated);
+  --hex-surface-soft: var(--surface-soft);
+  --hex-ink: var(--ink);
+  --hex-ink-muted: var(--ink-muted);
+  --hex-ink-faint: var(--ink-faint);
+}
+
+.dark {
+  --surface: #0b0e18;
+  --surface-elevated: #131829;
+  --surface-soft: #1a2138;
+  --card: #131829;
+  --ink: #eef0f8;
+  --ink-muted: #a6aec8;
+  --ink-faint: #7d86a4;
+  --border: #252c44;
+  --brand: #b784f7;
+  --brand-hover: #c9a2fa;
+  --brand-soft: rgba(183, 132, 247, 0.14);
+  --brand-border: rgba(183, 132, 247, 0.34);
+  --amethyst: #c57fd1;
+  --slate-board: #0f1322;
+
+  --hex-brand: var(--brand);
+  --hex-brand-soft: var(--brand-soft);
+  --hex-brand-border: var(--brand-border);
+  --hex-border: var(--border);
+  --hex-surface: var(--surface);
+  --hex-surface-elevated: var(--surface-elevated);
+  --hex-surface-soft: var(--surface-soft);
+  --hex-ink: var(--ink);
+  --hex-ink-muted: var(--ink-muted);
+  --hex-ink-faint: var(--ink-faint);
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-soft: var(--surface-soft);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-border: var(--border);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+  --color-amethyst: var(--amethyst);
+  --color-slate-board: var(--slate-board);
+}
+
+@layer base {
+  html {
+    line-height: 1.7;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue",
+      Helvetica, Arial, sans-serif;
+    background-color: var(--surface);
+    color: var(--ink);
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 作品文档渲染正文样式（与 hexcasting.cn/editor 保持 100% 视觉一致） */
+.hex-prose {
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.8;
+  word-break: break-word;
+}
+
+.hex-prose h1,
+.hex-prose h2,
+.hex-prose h3,
+.hex-prose h4 {
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.35;
+  margin-top: 1.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.hex-prose h1 { font-size: 1.65rem; }
+.hex-prose h2 { font-size: 1.35rem; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; }
+.hex-prose h3 { font-size: 1.125rem; }
+
+.hex-prose p { margin: 0.85rem 0; }
+.hex-prose ul,
+.hex-prose ol { margin: 0.85rem 0; padding-left: 1.5rem; }
+.hex-prose ul { list-style-type: disc; }
+.hex-prose ol { list-style-type: decimal; }
+.hex-prose li { margin: 0.3rem 0; }
+
+.hex-prose blockquote {
+  margin: 1rem 0;
+  padding: 0.65rem 1rem;
+  border-left: 3px solid var(--brand);
+  background: var(--brand-soft);
+  border-radius: 0 8px 8px 0;
+  color: var(--ink-muted);
+}
+
+.hex-prose code:not(pre code) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875em;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  padding: 0.1rem 0.38rem;
+  border-radius: 6px;
+}
+
+.hex-prose pre {
+  margin: 1rem 0;
+  padding: 0.9rem 1.05rem;
+  background: var(--slate-board);
+  color: #e8ecf7;
+  border-radius: 10px;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.hex-prose a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hex-prose img {
+  max-width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin: 1rem 0;
+}
+
+.hex-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.92rem;
+}
+
+.hex-prose th,
+.hex-prose td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.hex-prose th {
+  background: var(--surface-soft);
+  font-weight: 600;
+}
+
+/* 8×4 公开图案阵石板底纹 */
+.sigil-slate-bg {
+  background-color: var(--slate-board);
+  background-image: radial-gradient(rgba(164, 184, 224, 0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
