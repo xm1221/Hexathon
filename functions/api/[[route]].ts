@@ -363,8 +363,8 @@ app.put('/entries/mine', async (c) => {
 
   const inputNick = parsed.data.nickname.trim();
   if (!identityRow) {
-    // 投稿免绑定 QQ：首次提交时自动创建未绑群的选手身份
-    const nick = inputNick || `咒术师-${derived.publicSigil32.slice(0, 6).toUpperCase()}`;
+    // 投稿免绑定 QQ：首次提交时自动创建未绑群的选手身份，以公开印记前 6 位作代号
+    const nick = inputNick || `#${derived.publicSigil32.slice(0, 6).toUpperCase()}`;
     const insertRes = await c.env.DB.prepare(
       `INSERT INTO identities (openid_hash, auth_hash, public_sigil_32, sigil_vocab_ver, nickname, role)
        VALUES (NULL, ?, ?, ?, ?, 'contestant')`,

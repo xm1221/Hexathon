@@ -88,7 +88,6 @@ export function SubmitPage() {
 
   const [authTab, setAuthTab] = useState<'new' | 'unlock'>('new');
   const [draftSecret, setDraftSecret] = useState('');
-  const [draftNick, setDraftNick] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -128,12 +127,6 @@ export function SubmitPage() {
       setEnvManifest(myEntry.env_manifest);
     }
   }, [myEntry]);
-
-  useEffect(() => {
-    if (identity?.nickname && !draftNick) {
-      setDraftNick(identity.nickname);
-    }
-  }, [identity?.nickname, draftNick]);
 
   // 轮询可选 QQ 群绑定
   useEffect(() => {
@@ -185,8 +178,7 @@ export function SubmitPage() {
         setMyEntry(res.entry);
         setReviewsGiven(res.reviews_given);
       } else {
-        const nick =
-          draftNick.trim() || `咒术师-${res.public_sigil_32.slice(0, 6).toUpperCase()}`;
+        const nick = `#${res.public_sigil_32.slice(0, 6).toUpperCase()}`;
         setBoundSession(parsedDraft.canonical, {
           id: 0,
           nickname: nick,
@@ -262,7 +254,7 @@ export function SubmitPage() {
       const blob = await generateCredentialCardPng({
         edition: rules?.edition || 'Hexathon #1',
         theme: rules?.theme || 'anything cool',
-        nickname: draftNick.trim() || identity.nickname,
+        nickname: identity.nickname,
         roleLabel: ROLE_LABELS[identity.role],
         canonicalSecret: p.canonical,
         patterns: p.patterns,
@@ -271,10 +263,10 @@ export function SubmitPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      const safeName = (draftNick.trim() || identity.nickname)
-        .replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]+/g, '_')
+      const safeName = identity.nickname
+        .replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]+/g, '')
         .slice(0, 24);
-      a.download = `hexathon-card-${safeName || 'contestant'}.png`;
+      a.download = `hexathon-card-${safeName || identity.public_sigil_32.slice(0, 8)}.png`;
       a.click();
       URL.revokeObjectURL(url);
       setCardNotice('凭证卡已保存，请妥善保管并勿发到群聊。');
@@ -293,7 +285,6 @@ export function SubmitPage() {
     try {
       const res = await saveMyEntry({
         secret,
-        nickname: draftNick.trim() || identity.nickname,
         title,
         summary,
         doc_markdown: docMarkdown,
@@ -414,21 +405,6 @@ export function SubmitPage() {
 
           {authTab === 'new' ? (
             <div className="space-y-4">
-              <div>
-                <label htmlFor="contestant-nick" className="block text-xs font-semibold text-ink-muted mb-1">
-                  参赛昵称（展示在作品页与凭证卡上）
-                </label>
-                <input
-                  id="contestant-nick"
-                  type="text"
-                  maxLength={48}
-                  value={draftNick}
-                  onChange={(e) => setDraftNick(e.target.value)}
-                  placeholder="留空则自动生成默认代号"
-                  className="w-full sm:max-w-sm rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-ink focus:border-brand focus:outline-none"
-                />
-              </div>
-
               <label className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm text-amber-900 dark:text-amber-200 cursor-pointer">
                 <input
                   type="checkbox"
@@ -482,7 +458,7 @@ export function SubmitPage() {
           <section className="rounded-2xl border border-brand-border bg-surface-elevated p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-base font-bold text-ink">{draftNick.trim() || identity.nickname}</span>
+                <span className="text-base font-bold text-ink">{identity.nickname}</span>
                 <span className="rounded-full border border-brand-border bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
                   {ROLE_LABELS[identity.role]}
                 </span>
@@ -602,24 +578,6 @@ export function SubmitPage() {
 
             <div className="rounded-2xl border border-border bg-surface-elevated p-5 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                {!identity.qq_bound && (
-                  <div className="sm:col-span-2">
-                    <label htmlFor="entry-nick" className="block text-xs font-semibold text-ink-muted mb-1">
-                      作者昵称
-                    </label>
-                    <input
-                      id="entry-nick"
-                      type="text"
-                      maxLength={48}
-                      disabled={isLocked}
-                      value={draftNick}
-                      onChange={(e) => setDraftNick(e.target.value)}
-                      placeholder="展示在作品页的昵称"
-                      className="w-full sm:max-w-sm rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-ink focus:border-brand focus:outline-none disabled:opacity-60"
-                    />
-                  </div>
-                )}
-
                 <div className="sm:col-span-2">
                   <label htmlFor="entry-title" className="block text-xs font-semibold text-ink-muted mb-1">
                     作品标题 *
@@ -795,7 +753,7 @@ export function SubmitPage() {
               value={docMarkdown}
               onChange={setDocMarkdown}
               title={title}
-              author={draftNick.trim() || identity.nickname}
+              author={identity.nickname}
               readOnly={isLocked}
               editorUrl={rules?.editor_url}
               onImportMeta={(meta) => {
