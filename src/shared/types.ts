@@ -106,7 +106,7 @@ export const ContestRulesSchema = z.object({
     .default({ design: 0.6, doc: 0.4 }),
   bot_mention_hint: z.string().default('@小羊毛团 /绑定'),
   editor_url: httpUrlSchema('请填写有效的编辑器链接').default('https://hexcasting.cn/editor/'),
-  site_url: httpUrlSchema('请填写有效的站点链接').default('https://contest.hexcasting.cn'),
+  site_url: httpUrlSchema('请填写有效的站点链接').default('https://hexathon.pages.dev'),
   rules_markdown: z.string().max(100_000).default(DEFAULT_HOME_MARKDOWN),
 });
 

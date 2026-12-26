@@ -61,7 +61,7 @@ pnpm vocab:export
    - 在 Cloudflare Pages 项目 **Custom domains** 中添加 `contest.hexcasting.cn`
    - 在 `hexcasting.cn` 的 DNS 中添加一条 **DNS-only（灰云）CNAME** 指向 `<project>.pages.dev`
 4. QQ 机器人（`qqbot-xiaoyang`）环境变量配置：
-   - `HEXATHON_API_BASE=https://contest.hexcasting.cn`
+   - `HEXATHON_API_BASE=https://hexathon.pages.dev`
    - `HEXATHON_BOT_SECRET=<与 BOT_SHARED_SECRET 一致>`
    - `HEXATHON_GROUP_OPENIDS=<咒法学主群 group_openid>`
 
