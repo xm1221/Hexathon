@@ -1,10 +1,10 @@
 /**
- * 图案凭证解析、合法性校验、规范化（Canonicalization）与单向派生（同构：浏览器 & Cloudflare Workers 共用）
+ * 图案密钥解析、合法性校验、规范化与单向派生（浏览器 & Cloudflare Workers 共用）
  *
- * 复杂度底线（前后端同校验）：
- * - 长度：8–32 个图案
- * - 去重后至少 6 个不同图案
- * - 每个图案均为合法六边形无重叠边角序列，且仅含 q / w / e / a / d（禁止 180° 回退 s）
+ * 规则：
+ * - 数量：8 个及以上（防滥用安全上限 256）
+ * - 去重后至少 6 种不同图案
+ * - 每个图案均为合法六边形无重叠边角序列，且仅含 q / w / e / a / d
  */
 
 const HEX_DIRS: readonly [number, number][] = [
@@ -48,7 +48,7 @@ const DIR_TOKENS = new Set([
 ]);
 
 export const MIN_SECRET_PATTERNS = 8;
-export const MAX_SECRET_PATTERNS = 32;
+export const SAFETY_MAX_PATTERNS = 256;
 export const MIN_DISTINCT_PATTERNS = 6;
 export const PBKDF2_ITERATIONS = 100_000;
 
@@ -121,7 +121,7 @@ export function canonicalizeDrawnCoords(
   coords: Array<[number, number]>,
 ): { ok: true; sig: string; canonicalEdgeKey: string } | { ok: false; error: string } {
   if (!coords || coords.length < 3) {
-    return { ok: false, error: '手绘图案至少需要 2 条相连的边（3 个格点）' };
+    return { ok: false, error: '请至少画出 2 段相连的折线' };
   }
   const edges = new Set<string>();
   const dirs: number[] = [];
@@ -133,11 +133,11 @@ export function canonicalizeDrawnCoords(
     const dr = r2 - r1;
     const dirIdx = HEX_DIRS.findIndex(([hq, hr]) => hq === dq && hr === dr);
     if (dirIdx < 0) {
-      return { ok: false, error: '相邻格点不满足六边形邻接关系' };
+      return { ok: false, error: '格点不相邻' };
     }
     const edge = undirectedEdge([q1, r1], [q2, r2]);
     if (edges.has(edge)) {
-      return { ok: false, error: '图案包含重复/重叠的边，不符合咒法学图案规范' };
+      return { ok: false, error: '不能重复经过同一条边' };
     }
     edges.add(edge);
     dirs.push(dirIdx);
@@ -148,7 +148,7 @@ export function canonicalizeDrawnCoords(
     const diff = (dirs[i] - dirs[i - 1] + 6) % 6;
     const ch = ANGLE_TO_CHAR[diff];
     if (!ch) {
-      return { ok: false, error: '图案包含非法 180° 折返边' };
+      return { ok: false, error: '不能 180° 原路折返' };
     }
     sig += ch;
   }
@@ -174,96 +174,157 @@ export function canonicalizeDrawnCoords(
   };
 }
 
-/**
- * 解析多种粘贴格式并规范化：
- * - `qaq|waq|wqaqw|...`
- * - `<EAST, qaq> <NORTH_EAST, wqaqw>` 或 `{EAST, qaq}`
- * - `HexPattern(EAST qaq)` 或 `iota:pattern{EAST,qaq}`
- * - 空格 / 换行 / 逗号分隔的角序列
- */
-export function parsePatternSecretInput(
-  raw: string,
-): { ok: true; patterns: string[]; canonical: string } | { ok: false; error: string } {
+/** 提取原始输入中的图案笔顺列表（不抛错，供 UI 实时展示已绘制/已输入图案） */
+export function extractRawPatterns(raw: string): string[] {
   const text = String(raw ?? '').trim();
-  if (!text) {
-    return { ok: false, error: '请输入或生成图案私钥序列' };
-  }
+  if (!text) return [];
 
-  // 1. 先提取结构化包装形式（如 <EAST, qaq>, {NORTH_EAST, waaw}, HexPattern(EAST qaq), iota:pattern{EAST,qaq}）
   const structuredRe =
     /(?:iota:pattern\s*)?(?:HexPattern\s*)?[<{(\[]\s*([A-Za-z_]+)\s*[,:\s]\s*([qweadsQWEADS]+)\s*[>})\]]/g;
   const extracted: string[] = [];
   let hasStructured = false;
   let m: RegExpExecArray | null;
   while ((m = structuredRe.exec(text)) !== null) {
-    const maybeDir = m[1].toUpperCase();
-    if (DIR_TOKENS.has(maybeDir)) {
+    if (DIR_TOKENS.has(m[1].toUpperCase())) {
       hasStructured = true;
       extracted.push(m[2].toLowerCase());
     }
   }
 
-  let patterns: string[];
-  if (hasStructured) {
-    patterns = extracted;
-  } else {
-    // 2. 按 | / 换行 / 逗号 / 分号 / 空白拆词，自动剥离独立方向词（如 EAST）
-    const tokens = text
-      .replace(/[<>(){}\[\]]/g, ' ')
-      .split(/[\s|,;，；]+/)
-      .map((t) => t.trim())
-      .filter(Boolean);
+  if (hasStructured) return extracted;
 
-    patterns = [];
-    for (const tok of tokens) {
-      if (DIR_TOKENS.has(tok.toUpperCase())) {
-        // 如果后面紧跟合法角序列，则视作起始方向并剥离；注意单字母 e/w/a/d/q 作为独立 token 时只在全大写 E/W 且非纯小写序列时当方向处理
-        if (tok === tok.toUpperCase() && tok.length >= 2) {
-          continue;
-        }
-        if (tok === 'E' || tok === 'W') {
-          continue;
-        }
+  const tokens = text
+    .replace(/[<>(){}\[\]]/g, ' ')
+    .split(/[\s|,;，；]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  const patterns: string[] = [];
+  for (const tok of tokens) {
+    if (DIR_TOKENS.has(tok.toUpperCase())) {
+      if ((tok === tok.toUpperCase() && tok.length >= 2) || tok === 'E' || tok === 'W') {
+        continue;
       }
-      patterns.push(tok.toLowerCase());
+    }
+    patterns.push(tok.toLowerCase());
+  }
+  return patterns;
+}
+
+export interface PatternSecretInspection {
+  patterns: string[];
+  validPatterns: string[];
+  invalidIndices: number[];
+  count: number;
+  uniqueCount: number;
+  ok: boolean;
+  canonical: string;
+  error?: string;
+}
+
+export function inspectPatternSecret(raw: string): PatternSecretInspection {
+  const patterns = extractRawPatterns(raw);
+  const invalidIndices: number[] = [];
+  const validPatterns: string[] = [];
+
+  for (let i = 0; i < patterns.length; i++) {
+    if (isValidHexAngleSequence(patterns[i])) {
+      validPatterns.push(patterns[i]);
+    } else {
+      invalidIndices.push(i);
     }
   }
 
-  if (patterns.length < MIN_SECRET_PATTERNS || patterns.length > MAX_SECRET_PATTERNS) {
+  const uniqueCount = new Set(validPatterns).size;
+
+  if (patterns.length === 0) {
     return {
+      patterns,
+      validPatterns,
+      invalidIndices,
+      count: 0,
+      uniqueCount: 0,
       ok: false,
-      error: `图案数量须在 ${MIN_SECRET_PATTERNS}–${MAX_SECRET_PATTERNS} 个之间（当前 ${patterns.length} 个）`,
+      canonical: '',
+      error: '请绘制或导入图案密钥',
     };
   }
 
-  for (let i = 0; i < patterns.length; i++) {
-    const p = patterns[i];
-    if (!/^[qwead]+$/.test(p)) {
-      return {
-        ok: false,
-        error: `第 ${i + 1} 个图案 "${p}" 含非法字符（仅允许小写 q/w/e/a/d，不支持 s 回退）`,
-      };
-    }
-    if (!isValidHexAngleSequence(p)) {
-      return {
-        ok: false,
-        error: `第 ${i + 1} 个图案 "${p}" 存在重叠边或超长，不是合法的六边形图案`,
-      };
-    }
+  if (invalidIndices.length > 0) {
+    const first = invalidIndices[0];
+    return {
+      patterns,
+      validPatterns,
+      invalidIndices,
+      count: patterns.length,
+      uniqueCount,
+      ok: false,
+      canonical: '',
+      error: `第 ${first + 1} 个图案「${patterns[first]}」不合法（仅允许无重叠的 q/w/e/a/d）`,
+    };
   }
 
-  const uniqueCount = new Set(patterns).size;
+  if (patterns.length < MIN_SECRET_PATTERNS) {
+    return {
+      patterns,
+      validPatterns,
+      invalidIndices,
+      count: patterns.length,
+      uniqueCount,
+      ok: false,
+      canonical: '',
+      error: `至少需要 ${MIN_SECRET_PATTERNS} 个图案（当前 ${patterns.length} 个）`,
+    };
+  }
+
+  if (patterns.length > SAFETY_MAX_PATTERNS) {
+    return {
+      patterns,
+      validPatterns,
+      invalidIndices,
+      count: patterns.length,
+      uniqueCount,
+      ok: false,
+      canonical: '',
+      error: `图案数量过多（上限 ${SAFETY_MAX_PATTERNS} 个）`,
+    };
+  }
+
   if (uniqueCount < MIN_DISTINCT_PATTERNS) {
     return {
+      patterns,
+      validPatterns,
+      invalidIndices,
+      count: patterns.length,
+      uniqueCount,
       ok: false,
-      error: `去重后至少需要 ${MIN_DISTINCT_PATTERNS} 个不同图案（当前仅 ${uniqueCount} 个）`,
+      canonical: '',
+      error: `至少需要 ${MIN_DISTINCT_PATTERNS} 种不同图案（当前 ${uniqueCount} 种）`,
     };
   }
 
   return {
-    ok: true,
     patterns,
+    validPatterns,
+    invalidIndices,
+    count: patterns.length,
+    uniqueCount,
+    ok: true,
     canonical: patterns.join('|'),
+  };
+}
+
+export function parsePatternSecretInput(
+  raw: string,
+): { ok: true; patterns: string[]; canonical: string } | { ok: false; error: string } {
+  const res = inspectPatternSecret(raw);
+  if (!res.ok) {
+    return { ok: false, error: res.error || '图案密钥无效' };
+  }
+  return {
+    ok: true,
+    patterns: res.patterns,
+    canonical: res.canonical,
   };
 }
 
@@ -294,7 +355,7 @@ async function sha256Bytes(data: Uint8Array): Promise<Uint8Array> {
  * 单向派生：
  * - masterKey = PBKDF2-SHA256(canonicalSecret, "hexathon:" + contestSalt, 100000, 32 bytes)
  * - authHash = hex(SHA256("auth:" || masterKey))
- * - sigilBytes = SHA256("sigil:" || masterKey)（32 字节 → 8×4 公开图案阵）
+ * - sigilBytes = SHA256("sigil:" || masterKey)（32 字节 → 8×4 公开印记）
  */
 export async function deriveCredentials(
   canonicalSecret: string,

@@ -291,11 +291,16 @@ export async function generateCredentialCardPng(
 
   ctx.fillStyle = '#c9a2fa';
   ctx.font = '600 15px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(`私钥图案序列（共 ${opts.patterns.length} 枚 · 支持拖入本图自动登录与领奖核验）`, leftX + 20, leftY + 32);
+  const visiblePatterns = opts.patterns.slice(0, 36);
+  const titleSuffix =
+    opts.patterns.length > visiblePatterns.length
+      ? `（共 ${opts.patterns.length} 枚，图示前 ${visiblePatterns.length} 枚，完整序列见底部与图片内嵌数据）`
+      : `（共 ${opts.patterns.length} 枚）`;
+  ctx.fillText(`图案密钥${titleSuffix}`, leftX + 20, leftY + 32);
 
-  const count = opts.patterns.length;
+  const count = visiblePatterns.length;
   const cols = count <= 8 ? 4 : count <= 12 ? 4 : count <= 20 ? 5 : 6;
-  const rows = Math.ceil(count / cols);
+  const rows = Math.max(1, Math.ceil(count / cols));
   const gridPadX = 20;
   const gridTop = leftY + 48;
   const gridW = leftW - gridPadX * 2;
@@ -304,7 +309,7 @@ export async function generateCredentialCardPng(
   const cellH = gridH / rows;
 
   for (let i = 0; i < count; i++) {
-    const sig = opts.patterns[i];
+    const sig = visiblePatterns[i];
     const vocab = findVocabBySig(sig);
     const col = i % cols;
     const row = Math.floor(i / cols);
@@ -349,7 +354,7 @@ export async function generateCredentialCardPng(
 
   ctx.fillStyle = '#7dd3fc';
   ctx.font = '600 15px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('32 位公开印记阵（8×4 · 公开展示用）', rightX + 20, rightY + 32);
+  ctx.fillText('公开印记（8×4）', rightX + 20, rightY + 32);
 
   const sigilItems = sigilHexToItems(opts.publicSigil32);
   if (sigilItems.length === 32) {
@@ -392,7 +397,7 @@ export async function generateCredentialCardPng(
   ctx.fillStyle = '#7d86a4';
   ctx.font = '600 13px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    '规范化私钥角序列（若图片元数据被微信/QQ 压缩抹除，可手动输入下方文本恢复身份）：',
+    '笔顺备份（可直接拖入本图登录；若图片被转发压缩，可粘贴下方文字恢复）：',
     botX + 18,
     botY + 28,
   );

@@ -49,7 +49,7 @@ describe('vocab256 & patternAuth', () => {
     expect(isValidHexAngleSequence('eeeee')).toBe(true); // 正六边形 6 条边无重叠
   });
 
-  it('enforces length 8-32 and >= 6 distinct patterns', () => {
+  it('enforces >= 8 patterns (allowing 33+) and >= 6 distinct patterns', () => {
     const tooShort = parsePatternSecretInput('qaq|waaw|wqaqw|qaa|eaa|daa|aww');
     expect(tooShort.ok).toBe(false);
 
@@ -62,6 +62,14 @@ describe('vocab256 & patternAuth', () => {
     expect(good.ok).toBe(true);
     if (good.ok) {
       expect(good.canonical).toBe('qaq|waaw|wqaqw|qaa|eaa|daa|aww|dww');
+    }
+
+    // 允许超过 32 个自定义手绘图案
+    const long36 = Array.from({ length: 36 }, (_, i) => VOCAB_ITEMS[i].sig).join('|');
+    const longRes = parsePatternSecretInput(long36);
+    expect(longRes.ok).toBe(true);
+    if (longRes.ok) {
+      expect(longRes.patterns.length).toBe(36);
     }
   });
 

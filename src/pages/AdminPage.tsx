@@ -158,8 +158,8 @@ export function AdminPage() {
               <Shield className="h-5 w-5" />
             </span>
             <div>
-              <h1 className="text-lg font-bold text-ink">赛事管理面板</h1>
-              <p className="text-xs text-ink-muted">请输入环境变量 ADMIN_SECRET 鉴权进入</p>
+              <h1 className="text-lg font-bold text-ink">管理面板</h1>
+              <p className="text-xs text-ink-muted">输入管理密钥登录</p>
             </div>
           </div>
 
@@ -259,7 +259,7 @@ export function AdminPage() {
       {tab === 'phase' && editRules && (
         <div className="rounded-2xl border border-border bg-surface-elevated p-6 space-y-6">
           <div className="space-y-2.5">
-            <h2 className="text-base font-bold text-ink">全局比赛阶段（状态位）</h2>
+            <h2 className="text-base font-bold text-ink">当前赛事阶段</h2>
             <div className="grid gap-3 sm:grid-cols-4">
               {CONTEST_PHASES.map((p) => (
                 <button

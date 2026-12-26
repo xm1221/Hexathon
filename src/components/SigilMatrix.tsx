@@ -9,9 +9,7 @@ interface SigilMatrixProps {
   label?: string;
 }
 
-/**
- * 渲染 32 位公开图案阵（8×4），由 SHA256("sigil:" + masterKey) 逐字节映射 256 词表生成。
- */
+/** 渲染作者 8×4 公开印记 */
 export function SigilMatrix({ sigilHex, compact = false, className = '', label }: SigilMatrixProps) {
   const glyphs = useMemo(() => {
     const items = sigilHexToItems(sigilHex);
@@ -40,13 +38,13 @@ export function SigilMatrix({ sigilHex, compact = false, className = '', label }
         ['--hex-pat-start' as string]: '#38bdf8',
         ['--hex-pat-glow-opacity' as string]: '0.32',
       }}
-      aria-label={label || '32 位公开图案阵'}
+      aria-label={label || '公开印记'}
     >
       <div className={`grid grid-cols-8 ${compact ? 'gap-1' : 'gap-2'}`}>
         {glyphs.map(({ item, idx, svg }) => (
           <div
             key={`${idx}-${item.id}`}
-            title={`#${idx + 1} ${item.nameZh} (${item.nameEn}) · ${item.sig}`}
+            title={`${item.nameZh} · ${item.sig}`}
             className={`flex items-center justify-center rounded-md bg-white/[0.03] transition-colors hover:bg-white/[0.09] ${
               compact ? 'h-6 w-full' : 'h-11 w-full p-1'
             }`}
@@ -59,9 +57,9 @@ export function SigilMatrix({ sigilHex, compact = false, className = '', label }
         ))}
       </div>
       {!compact && (
-        <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
-          <span>8×4 公开图案阵 · 唯一作者印记（不可反推私钥）</span>
-          <span className="truncate opacity-75">{sigilHex.slice(0, 16)}…{sigilHex.slice(-8)}</span>
+        <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+          <span>公开印记</span>
+          <span className="font-mono opacity-75">{sigilHex.slice(0, 12)}…{sigilHex.slice(-6)}</span>
         </div>
       )}
     </div>

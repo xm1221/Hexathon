@@ -14,7 +14,6 @@ import {
   Unlock,
 } from 'lucide-react';
 import {
-  PHASE_LABELS,
   REVIEW_STATUS_LABELS,
   ROLE_LABELS,
   type ContestPhase,
@@ -40,13 +39,11 @@ export function EntryDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // 内联解锁（未解锁时在作品页直接拖图或贴私钥评分）
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [inlineSecret, setInlineSecret] = useState('');
   const [unlockErr, setUnlockErr] = useState('');
   const [unlockBusy, setUnlockBusy] = useState(false);
 
-  // 评分表单
   const [designScore, setDesignScore] = useState(8);
   const [docScore, setDocScore] = useState(8);
   const [comment, setComment] = useState('');
@@ -73,7 +70,7 @@ export function EntryDetailPage() {
         setComment(res.entry.my_score.comment);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载作品详情失败');
+      setError(e instanceof Error ? e.message : '加载失败');
     } finally {
       setLoading(false);
     }
@@ -92,7 +89,7 @@ export function EntryDetailPage() {
       setUnlockOpen(false);
       setInlineSecret('');
     } catch (e) {
-      setUnlockErr(e instanceof Error ? e.message : '解锁失败');
+      setUnlockErr(e instanceof Error ? e.message : '登录失败');
     } finally {
       setUnlockBusy(false);
     }
@@ -124,12 +121,12 @@ export function EntryDetailPage() {
       setScoreReset((n) => n + 1);
       setScoreMsg({
         ok: true,
-        text: `评议已保存！（当前累计已评议 ${res.my_reviews_given} 篇作品，截评前可随时修改）`,
+        text: `已保存评议（累计已评 ${res.my_reviews_given} 篇）。`,
       });
     } catch (err) {
       setScoreMsg({
         ok: false,
-        text: err instanceof Error ? err.message : '提交评分失败',
+        text: err instanceof Error ? err.message : '提交失败',
       });
       setScoreReset((n) => n + 1);
     } finally {
@@ -141,7 +138,7 @@ export function EntryDetailPage() {
     return (
       <div className="mx-auto max-w-5xl px-4 py-20 flex items-center justify-center gap-2 text-ink-muted">
         <Loader2 className="h-5 w-5 animate-spin text-brand" />
-        <span className="text-sm">正在加载作品详情…</span>
+        <span className="text-sm">加载中…</span>
       </div>
     );
   }
@@ -150,7 +147,7 @@ export function EntryDetailPage() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-12 space-y-4">
         <Link to="/entries" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-brand">
-          <ArrowLeft className="h-4 w-4" /> 返回作品广场
+          <ArrowLeft className="h-4 w-4" /> 返回广场
         </Link>
         <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-sm text-rose-700 dark:text-rose-300">
           {error || '作品不存在'}
@@ -162,22 +159,19 @@ export function EntryDetailPage() {
   const breakdown = entry.score_breakdown;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 space-y-8">
-      <div className="flex items-center justify-between gap-2">
-        <Link to="/entries" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-brand">
-          <ArrowLeft className="h-4 w-4" /> 返回作品广场
-        </Link>
-        <span className="text-xs text-ink-muted">当前阶段：{PHASE_LABELS[phase]}</span>
-      </div>
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
+      <Link to="/entries" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-brand">
+        <ArrowLeft className="h-4 w-4" /> 返回广场
+      </Link>
 
-      {/* 顶部作品元信息 + 8×4 公开图案阵 */}
+      {/* 顶部信息与公开印记 */}
       <header className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-7 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               {phase === 'ARCHIVED' && breakdown && breakdown.rank > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/20 px-3 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-200 tabular-nums">
-                  <Trophy className="h-3.5 w-3.5" /> 第 {breakdown.rank} 名 · {breakdown.final_score?.toFixed(2)} 分
+                  <Trophy className="h-3.5 w-3.5" /> #{breakdown.rank} · {breakdown.final_score?.toFixed(2)} 分
                 </span>
               )}
               <span
@@ -188,30 +182,33 @@ export function EntryDetailPage() {
                 }`}
               >
                 {entry.env_manifest.is_vanilla
-                  ? '纯原版 Hex Casting'
-                  : `含 ${entry.env_manifest.addons.length} 个附属`}
+                  ? '纯原版'
+                  : `${entry.env_manifest.addons.length} 个附属`}
               </span>
-              <span className="rounded-full border border-border bg-surface-soft px-2.5 py-0.5 text-xs text-ink-muted">
-                {REVIEW_STATUS_LABELS[entry.review_status]}
-              </span>
+              {entry.review_status !== 'approved' && (
+                <span className="rounded-full border border-border bg-surface-soft px-2.5 py-0.5 text-xs text-ink-muted">
+                  {REVIEW_STATUS_LABELS[entry.review_status]}
+                </span>
+              )}
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
               {entry.title}
             </h1>
 
-            {entry.summary && (
-              <p className="text-sm text-ink-muted leading-relaxed">{entry.summary}</p>
-            )}
+            {entry.summary && <p className="text-sm text-ink-muted">{entry.summary}</p>}
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted pt-1">
               <span>
-                作者：<strong className="text-ink">{entry.author_nickname}</strong>（{ROLE_LABELS[entry.author_role]}）
+                <strong className="text-ink">{entry.author_nickname}</strong> · {ROLE_LABELS[entry.author_role]}
               </span>
-              <span>更新于 {new Date(entry.updated_at).toLocaleString('zh-CN')}</span>
+              <span>
+                MC {entry.env_manifest.mc_version} · {entry.env_manifest.loader}
+                {entry.env_manifest.hex_version ? ` · Hex ${entry.env_manifest.hex_version}` : ''}
+              </span>
               {(phase === 'VOTING' || phase === 'ARCHIVED') && (
-                <span className="inline-flex items-center gap-1">
-                  <MessageSquare className="h-3.5 w-3.5" /> 已获 {entry.review_count} 份评议
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <MessageSquare className="h-3.5 w-3.5" /> {entry.review_count} 评
                 </span>
               )}
             </div>
@@ -222,83 +219,63 @@ export function EntryDetailPage() {
               to="/submit"
               className="rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-hover"
             >
-              编辑我的作品
+              编辑作品
             </Link>
           )}
         </div>
 
-        {/* 8×4 公开图案阵 */}
         <SigilMatrix sigilHex={entry.public_sigil_32} />
 
-        {/* 运行环境清单 */}
-        <div className="rounded-xl border border-border bg-surface-soft/50 p-4 space-y-2.5">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs">
-            <span className="font-semibold text-ink">运行环境：</span>
-            <span className="text-ink-muted">
-              Minecraft <strong className="text-ink">{entry.env_manifest.mc_version}</strong>
-            </span>
-            <span className="text-ink-muted">
-              加载器 <strong className="text-ink">{entry.env_manifest.loader}</strong>
-            </span>
-            <span className="text-ink-muted">
-              Hex Casting <strong className="text-ink">{entry.env_manifest.hex_version || '0.11.4'}</strong>
-            </span>
-          </div>
-
-          {!entry.env_manifest.is_vanilla && entry.env_manifest.addons.length > 0 && (
-            <div className="overflow-x-auto pt-1">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-border text-ink-muted">
-                    <th className="py-1.5 pr-4 font-semibold">附属名称</th>
-                    <th className="py-1.5 pr-4 font-semibold">版本</th>
-                    <th className="py-1.5 pr-4 font-semibold">发布日期</th>
-                    <th className="py-1.5 font-semibold">发布页链接</th>
+        {!entry.env_manifest.is_vanilla && entry.env_manifest.addons.length > 0 && (
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface-soft/50 p-3.5">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr className="border-b border-border text-ink-muted">
+                  <th className="py-1.5 pr-4 font-semibold">附属</th>
+                  <th className="py-1.5 pr-4 font-semibold">版本</th>
+                  <th className="py-1.5 pr-4 font-semibold">发布日期</th>
+                  <th className="py-1.5 font-semibold">链接</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {entry.env_manifest.addons.map((a, idx) => (
+                  <tr key={idx}>
+                    <td className="py-1.5 pr-4 font-medium text-ink">{a.name}</td>
+                    <td className="py-1.5 pr-4 font-mono text-ink-muted">{a.version}</td>
+                    <td className="py-1.5 pr-4 text-ink-muted">{a.release_date || '—'}</td>
+                    <td className="py-1.5">
+                      <a
+                        href={a.release_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-brand hover:underline"
+                      >
+                        发布页 <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {entry.env_manifest.addons.map((a, idx) => (
-                    <tr key={idx}>
-                      <td className="py-1.5 pr-4 font-medium text-ink">{a.name}</td>
-                      <td className="py-1.5 pr-4 font-mono text-ink-muted">{a.version}</td>
-                      <td className="py-1.5 pr-4 text-ink-muted">{a.release_date || '—'}</td>
-                      <td className="py-1.5">
-                        <a
-                          href={a.release_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-brand hover:underline"
-                        >
-                          查看发布页 <ExternalLink className="h-3 w-3" />
-                        </a>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </header>
 
-      {/* 正文文档区 */}
+      {/* 正文 */}
       <article className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-8">
         {entry.body_hidden || entry.doc_markdown === null ? (
           <div className="py-12 text-center space-y-3">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">
-              <EyeOff className="h-6 w-6" />
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <EyeOff className="h-5 w-5" />
             </div>
-            <h2 className="text-lg font-bold text-ink">投稿期正文暂未公开（防抄袭保护）</h2>
-            <p className="mx-auto max-w-md text-sm text-ink-muted">
-              当前处于{PHASE_LABELS[phase]}，作品正文将在截稿进入评议期后统一公开。若您是本作品作者，可解锁私钥凭证预览自己的正文。
-            </p>
+            <h2 className="text-base font-bold text-ink">截稿后公开正文</h2>
             {!identity && (
               <button
                 type="button"
                 onClick={() => setUnlockOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border bg-brand-soft px-4 py-2 text-xs font-semibold text-brand"
               >
-                <Unlock className="h-3.5 w-3.5" /> 解锁作者凭证预览
+                <Unlock className="h-3.5 w-3.5" /> 作者登录预览
               </button>
             )}
           </div>
@@ -307,48 +284,43 @@ export function EntryDetailPage() {
         )}
       </article>
 
-      {/* 评议期：双维度盲评打分 */}
+      {/* 评议打分 */}
       {phase === 'VOTING' && entry.review_status === 'approved' && (
-        <section className="rounded-2xl border border-brand-border bg-surface-elevated p-5 sm:p-7 space-y-5">
+        <section className="rounded-2xl border border-brand-border bg-surface-elevated p-5 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-                <Star className="h-5 w-5 text-brand" /> 盲评双维度打分
-              </h2>
-              <p className="text-xs text-ink-muted mt-0.5">
-                允许选手给自己的作品打分 · 截评前可随时覆盖修改 · 实时得分在归档期揭榜
-              </p>
-            </div>
+            <h2 className="text-base font-bold text-ink flex items-center gap-2">
+              <Star className="h-4.5 w-4.5 text-brand" /> 评议打分
+            </h2>
             {entry.my_score && (
-              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                你已评分（设计 {entry.my_score.design_score} / 文档 {entry.my_score.doc_score}）
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                已评（设计 {entry.my_score.design_score} / 文档 {entry.my_score.doc_score}）
               </span>
             )}
           </div>
 
           {!identity ? (
-            <div className="space-y-4 rounded-xl border border-border bg-surface-soft/50 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-ink-muted">
-                  请先拖入你的凭证卡 PNG 或输入私钥角序列以验证身份并打分（尚未绑定请先前往{' '}
-                  <Link to="/submit" className="text-brand font-medium hover:underline">绑定页</Link>）。
-                </p>
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
+                <span>
+                  登录后即可打分（还未绑定请先到{' '}
+                  <Link to="/submit" className="text-brand font-medium hover:underline">投稿页</Link> 绑定）。
+                </span>
                 <button
                   type="button"
                   onClick={() => setUnlockOpen((v) => !v)}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-hover"
                 >
-                  <Unlock className="h-3.5 w-3.5" /> {unlockOpen ? '收起' : '解锁凭证开始评分'}
+                  <Unlock className="h-3.5 w-3.5" /> {unlockOpen ? '收起' : '使用凭证登录'}
                 </button>
               </div>
 
               {unlockOpen && (
-                <div className="space-y-3 pt-2 border-t border-border">
+                <div className="space-y-3 pt-3 border-t border-border">
                   <SecretInputBox
                     value={inlineSecret}
                     onChange={setInlineSecret}
+                    defaultMode="png"
                     allowGenerate={false}
-                    allowDraw={false}
                     onPngLoaded={(meta) => void handleInlineUnlock(meta.secret)}
                   />
                   {unlockErr && <p className="text-xs text-rose-500">{unlockErr}</p>}
@@ -358,21 +330,21 @@ export function EntryDetailPage() {
                     onClick={() => void handleInlineUnlock()}
                     className="rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white disabled:opacity-45"
                   >
-                    {unlockBusy ? '验证中…' : '验证私钥'}
+                    {unlockBusy ? '登录中…' : '登录'}
                   </button>
                 </div>
               )}
             </div>
           ) : (
-            <form onSubmit={handleSubmitScore} className="space-y-5">
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="rounded-xl border border-border bg-surface-soft/50 p-4 space-y-2.5">
+            <form onSubmit={handleSubmitScore} className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl border border-border bg-surface-soft/50 p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="design-score" className="text-sm font-bold text-ink">
-                      法术设计分（美观 / 创新 / 完成度）
+                    <label htmlFor="design-score" className="text-sm font-semibold text-ink">
+                      法术设计
                     </label>
                     <span className="text-xl font-extrabold text-brand tabular-nums">
-                      {designScore} <span className="text-xs font-normal text-ink-muted">/ 10</span>
+                      {designScore}
                     </span>
                   </div>
                   <input
@@ -385,21 +357,20 @@ export function EntryDetailPage() {
                     onChange={(e) => setDesignScore(Number(e.target.value))}
                     className="w-full accent-brand"
                   />
-                  <div className="flex justify-between text-[11px] text-ink-faint tabular-nums">
-                    <span>1 较弱</span>
-                    <span>5 合格</span>
-                    <span>8 优秀</span>
-                    <span>10 惊艳</span>
+                  <div className="flex justify-between text-[11px] text-ink-faint">
+                    <span>1</span>
+                    <span>5</span>
+                    <span>10</span>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-border bg-surface-soft/50 p-4 space-y-2.5">
+                <div className="rounded-xl border border-border bg-surface-soft/50 p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="doc-score" className="text-sm font-bold text-ink">
-                      文档可读性分（通俗易懂性）
+                    <label htmlFor="doc-score" className="text-sm font-semibold text-ink">
+                      文档可读性
                     </label>
                     <span className="text-xl font-extrabold text-brand tabular-nums">
-                      {docScore} <span className="text-xs font-normal text-ink-muted">/ 10</span>
+                      {docScore}
                     </span>
                   </div>
                   <input
@@ -412,29 +383,22 @@ export function EntryDetailPage() {
                     onChange={(e) => setDocScore(Number(e.target.value))}
                     className="w-full accent-brand"
                   />
-                  <div className="flex justify-between text-[11px] text-ink-faint tabular-nums">
-                    <span>1 晦涩</span>
-                    <span>5 清晰</span>
-                    <span>8 流畅</span>
-                    <span>10 典范</span>
+                  <div className="flex justify-between text-[11px] text-ink-faint">
+                    <span>1</span>
+                    <span>5</span>
+                    <span>10</span>
                   </div>
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="score-comment" className="block text-xs font-semibold text-ink-muted mb-1.5">
-                  选填短评（最多 500 字，归档期公开展示）
-                </label>
-                <textarea
-                  id="score-comment"
-                  rows={3}
-                  maxLength={500}
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="说说这个法术最打动你的亮点，或对文档的建议…"
-                  className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
-                />
-              </div>
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="选填短评（揭榜后公开）"
+                className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
+              />
 
               {scoreMsg && (
                 <div
@@ -462,10 +426,10 @@ export function EntryDetailPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+                  className="ml-auto inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  {entry.my_score ? '覆盖更新我的评议' : '提交评议'}
+                  {entry.my_score ? '更新评议' : '提交评议'}
                 </button>
               </div>
             </form>
@@ -473,21 +437,20 @@ export function EntryDetailPage() {
         </section>
       )}
 
-      {/* 归档期：分组截尾加权得分明细 + 评语列表 */}
+      {/* 归档期得分明细 */}
       {phase === 'ARCHIVED' && breakdown && (
-        <section className="space-y-6">
-          <div className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-7 space-y-4">
+        <section className="space-y-5">
+          <div className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold text-ink">最终成绩与三组加权明细</h2>
+                <h2 className="text-base font-bold text-ink">评分明细</h2>
                 <p className="text-xs text-ink-muted">
-                  有效票数 {breakdown.valid_review_count} / 总票数 {breakdown.raw_review_count}（单组 ≥ 5 票自动截尾去极值）
+                  有效票 {breakdown.valid_review_count} / 总票 {breakdown.raw_review_count}
                 </p>
               </div>
               {breakdown.final_score !== null && (
-                <div className="text-right tabular-nums">
-                  <div className="text-xs text-ink-muted">加权总分</div>
-                  <div className="text-3xl font-extrabold text-brand">{breakdown.final_score.toFixed(2)}</div>
+                <div className="text-3xl font-extrabold text-brand tabular-nums">
+                  {breakdown.final_score.toFixed(2)}
                 </div>
               )}
             </div>
@@ -497,10 +460,10 @@ export function EntryDetailPage() {
                 <thead>
                   <tr className="border-b border-border text-xs text-ink-muted">
                     <th className="py-2 pr-4 font-semibold">角色组</th>
-                    <th className="py-2 pr-4 font-semibold">有效票数</th>
-                    <th className="py-2 pr-4 font-semibold">法术设计均分</th>
-                    <th className="py-2 pr-4 font-semibold">文档可读性均分</th>
-                    <th className="py-2 font-semibold">组内综合均分</th>
+                    <th className="py-2 pr-4 font-semibold">票数</th>
+                    <th className="py-2 pr-4 font-semibold">法术设计</th>
+                    <th className="py-2 pr-4 font-semibold">文档可读性</th>
+                    <th className="py-2 font-semibold">综合均分</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
@@ -512,7 +475,7 @@ export function EntryDetailPage() {
                           {ROLE_LABELS[r]}
                           {g.trimmed && (
                             <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-brand">
-                              已截尾
+                              截尾
                             </span>
                           )}
                         </td>
@@ -529,25 +492,21 @@ export function EntryDetailPage() {
           </div>
 
           {entry.scores && entry.scores.length > 0 && (
-            <div className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-7 space-y-4">
-              <h3 className="text-base font-bold text-ink">评议明细与短评（{entry.scores.length} 条）</h3>
-              <div className="space-y-3">
+            <div className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-6 space-y-3">
+              <h3 className="text-base font-bold text-ink">评语（{entry.scores.length}）</h3>
+              <div className="space-y-2.5">
                 {entry.scores.map((s) => (
                   <div
                     key={s.id}
-                    className="rounded-xl border border-border bg-surface-soft/50 p-4 space-y-2"
+                    className="rounded-xl border border-border bg-surface-soft/50 p-3.5 space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-ink">{s.voter_nickname}</span>
-                        <span className="rounded-full border border-border bg-surface-elevated px-2 py-0.5 text-[11px] text-ink-muted">
-                          {ROLE_LABELS[s.voter_role]}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 font-semibold tabular-nums text-ink">
-                        <span>设计 {s.design_score}</span>
-                        <span>文档 {s.doc_score}</span>
-                      </div>
+                      <span className="font-semibold text-ink">
+                        {s.voter_nickname} <span className="font-normal text-ink-muted">· {ROLE_LABELS[s.voter_role]}</span>
+                      </span>
+                      <span className="font-semibold tabular-nums text-ink">
+                        设计 {s.design_score} / 文档 {s.doc_score}
+                      </span>
                     </div>
                     {s.comment && (
                       <p className="text-sm text-ink-muted leading-relaxed whitespace-pre-wrap">

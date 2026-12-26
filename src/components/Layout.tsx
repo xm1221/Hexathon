@@ -42,22 +42,22 @@ export function Layout() {
 
   const phase = config?.phase ?? 'PREP';
   const navItems = [
-    { to: '/', label: '规则与赛程', icon: Hexagon, end: true },
-    { to: '/submit', label: '绑定与投稿', icon: PenLine },
-    { to: '/entries', label: '作品广场', icon: LayoutGrid },
-    { to: '/verify', label: '领奖核验', icon: Award },
+    { to: '/', label: '首页', icon: Hexagon, end: true },
+    { to: '/submit', label: '投稿', icon: PenLine },
+    { to: '/entries', label: '广场', icon: LayoutGrid },
+    { to: '/verify', label: '核验', icon: Award },
   ];
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-ink">
       <header className="sticky top-0 z-40 border-b border-border bg-surface-elevated/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link to="/" className="flex items-center gap-2.5 font-bold tracking-tight text-ink hover:opacity-90">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white shadow-sm">
+        <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link to="/" className="flex items-center gap-2 font-bold tracking-tight text-ink hover:opacity-90">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white shadow-xs">
                 <Hexagon className="h-4.5 w-4.5" />
               </span>
-              <span className="text-base sm:text-lg">Hexathon</span>
+              <span className="text-base">Hexathon</span>
             </Link>
             <span
               className={`hidden sm:inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${PHASE_BADGE_STYLES[phase]}`}
@@ -98,7 +98,7 @@ export function Layout() {
                 <button
                   type="button"
                   onClick={logout}
-                  title="退出当前内存会话（清除私钥）"
+                  title="退出登录"
                   className="ml-0.5 rounded p-0.5 text-ink-muted hover:text-rose-500 transition-colors"
                 >
                   <LogOut className="h-3.5 w-3.5" />
@@ -107,9 +107,9 @@ export function Layout() {
             ) : (
               <Link
                 to="/submit"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-soft px-3 py-1.5 text-xs font-medium text-ink-muted hover:border-brand-border hover:text-ink transition-colors"
+                className="hidden sm:inline-flex items-center rounded-lg border border-border bg-surface-soft px-3 py-1.5 text-xs font-medium text-ink-muted hover:border-brand-border hover:text-ink transition-colors"
               >
-                解锁凭证
+                登录 / 绑定
               </Link>
             )}
 
@@ -117,7 +117,7 @@ export function Layout() {
               type="button"
               onClick={() => setDark((d) => !d)}
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface-elevated text-ink-muted hover:bg-surface-soft hover:text-ink transition-colors"
-              aria-label={dark ? '切换为浅色主题' : '切换为深色主题'}
+              aria-label={dark ? '浅色主题' : '深色主题'}
             >
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -126,7 +126,7 @@ export function Layout() {
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
               className="flex md:hidden h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface-elevated text-ink-muted"
-              aria-label="展开导航菜单"
+              aria-label="导航菜单"
             >
               {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -134,7 +134,7 @@ export function Layout() {
         </div>
 
         {mobileOpen && (
-          <div className="md:hidden border-t border-border bg-surface-elevated px-4 py-3 space-y-1.5">
+          <div className="md:hidden border-t border-border bg-surface-elevated px-4 py-3 space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -154,14 +154,14 @@ export function Layout() {
                 </NavLink>
               );
             })}
-            <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-ink-muted">
-              <span>当前阶段：{PHASE_LABELS[phase]}</span>
-              {identity && (
+            {identity && (
+              <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-ink-muted">
+                <span>{identity.nickname} · {ROLE_LABELS[identity.role]}</span>
                 <button type="button" onClick={logout} className="text-rose-500 font-medium">
-                  退出 ({identity.nickname})
+                  退出
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
       </header>
@@ -171,12 +171,8 @@ export function Layout() {
       </main>
 
       <footer className="mt-16 border-t border-border bg-surface-elevated/60">
-        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-4 py-6 sm:px-6 text-xs text-ink-muted">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="font-semibold text-ink">{config?.rules.edition || 'Hexathon #1'}</span>
-            <span>Hex Casting 中文社区法术与文档大赛</span>
-            <span>入选作品赛后直接合入 hexcasting.cn</span>
-          </div>
+        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-3 px-4 py-5 sm:px-6 text-xs text-ink-muted">
+          <span>{config?.rules.edition || 'Hexathon #1'} · Hex Casting 中文社区</span>
           <div className="flex items-center gap-4">
             <a
               href={config?.rules.editor_url || 'https://hexcasting.cn/editor/'}
@@ -184,7 +180,7 @@ export function Layout() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 hover:text-brand transition-colors"
             >
-              咒法教程编辑器 <ExternalLink className="h-3 w-3" />
+              教程编辑器 <ExternalLink className="h-3 w-3" />
             </a>
             <a
               href="https://hexcasting.cn/"
@@ -198,7 +194,7 @@ export function Layout() {
               to="/admin"
               className="inline-flex items-center gap-1 text-ink-faint hover:text-ink transition-colors"
             >
-              <Shield className="h-3 w-3" /> 管理面板
+              <Shield className="h-3 w-3" /> 管理
             </Link>
           </div>
         </div>

@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import { ShieldCheck } from 'lucide-react';
 
 declare global {
   interface Window {
@@ -93,12 +92,7 @@ export function TurnstileWidget({ siteKey, onToken, resetSignal = 0 }: Turnstile
   }, [siteKey, resetSignal]);
 
   if (!siteKey) {
-    return (
-      <div className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-soft px-2.5 py-1 text-xs text-ink-muted">
-        <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-        <span>本地开发模式：Turnstile 人机校验未启用</span>
-      </div>
-    );
+    return null;
   }
 
   return <div ref={hostRef} className="min-h-[65px]" />;

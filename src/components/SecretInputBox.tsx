@@ -1,285 +1,133 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
+  ClipboardPaste,
   Copy,
+  Crosshair,
   Dices,
   FileImage,
   PenTool,
   Trash2,
+  Undo2,
   Upload,
   X,
-  AlertCircle,
 } from 'lucide-react';
 import {
   anglesFromSignature,
-  coordToPx,
   renderPatternGlyphSvg,
 } from '@hexcasting-cn/hex-renderer';
 import {
-  canonicalizeDrawnCoords,
-  MAX_SECRET_PATTERNS,
+  HexStaffGrid,
+  type HexStaffGridRef,
+  type ResolvedPattern,
+} from '@hexcasting-cn/hex-renderer/staff-grid-react';
+import {
+  inspectPatternSecret,
+  isValidHexAngleSequence,
   MIN_DISTINCT_PATTERNS,
   MIN_SECRET_PATTERNS,
-  parsePatternSecretInput,
 } from '../shared/patternAuth';
 import { findVocabBySig, generateRandomPatternSecret } from '../shared/vocab';
 import { extractSecretFromPngFile } from '../lib/credentialCard';
 
+type InputMode = 'draw' | 'png' | 'paste';
+
 interface SecretInputBoxProps {
   value: string;
   onChange: (next: string) => void;
+  defaultMode?: InputMode;
   allowGenerate?: boolean;
-  allowDraw?: boolean;
-  placeholder?: string;
   onPngLoaded?: (meta: { secret: string; sigil: string; edition: string }) => void;
-}
-
-const GRID_RADIUS = 3;
-const GRID_HEX_SIZE = 28;
-const GRID_POINTS: Array<[number, number]> = [];
-for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
-  for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
-    if (Math.abs(q + r) <= GRID_RADIUS) {
-      GRID_POINTS.push([q, r]);
-    }
-  }
-}
-
-function HandDrawPatternModal({
-  open,
-  onClose,
-  onAddPattern,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onAddPattern: (sig: string) => void;
-}) {
-  const [coords, setCoords] = useState<Array<[number, number]>>([]);
-  const [err, setErr] = useState('');
-
-  if (!open) return null;
-
-  const isNeighbor = (a: [number, number], b: [number, number]) => {
-    const dq = b[0] - a[0];
-    const dr = b[1] - a[1];
-    return (
-      (dq === 1 && dr === -1) ||
-      (dq === 1 && dr === 0) ||
-      (dq === 0 && dr === 1) ||
-      (dq === -1 && dr === 1) ||
-      (dq === -1 && dr === 0) ||
-      (dq === 0 && dr === -1)
-    );
-  };
-
-  const handlePointClick = (pt: [number, number]) => {
-    setErr('');
-    if (coords.length === 0) {
-      setCoords([pt]);
-      return;
-    }
-    const last = coords[coords.length - 1];
-    if (last[0] === pt[0] && last[1] === pt[1]) return;
-    if (!isNeighbor(last, pt)) {
-      setErr('只能点击与上一个格点相邻的六边形格点');
-      return;
-    }
-    // 禁止重叠边
-    const ak = `${last[0]},${last[1]}`;
-    const bk = `${pt[0]},${pt[1]}`;
-    const targetEdge = ak < bk ? `${ak}|${bk}` : `${bk}|${ak}`;
-    for (let i = 0; i < coords.length - 1; i++) {
-      const xk = `${coords[i][0]},${coords[i][1]}`;
-      const yk = `${coords[i + 1][0]},${coords[i + 1][1]}`;
-      const e = xk < yk ? `${xk}|${yk}` : `${yk}|${xk}`;
-      if (e === targetEdge) {
-        setErr('不能重复经过已绘制的边');
-        return;
-      }
-    }
-    setCoords([...coords, pt]);
-  };
-
-  const previewResult = coords.length >= 3 ? canonicalizeDrawnCoords(coords) : null;
-
-  const handleConfirm = () => {
-    const res = canonicalizeDrawnCoords(coords);
-    if (!res.ok) {
-      setErr(res.error);
-      return;
-    }
-    onAddPattern(res.sig);
-    setCoords([]);
-    setErr('');
-    onClose();
-  };
-
-  const vbSize = 240;
-  const cx = vbSize / 2;
-  const cy = vbSize / 2;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-surface-elevated p-5 shadow-2xl">
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
-          <div>
-            <h3 className="text-base font-bold text-ink">六边形画板手绘图案</h3>
-            <p className="text-xs text-ink-muted">依次点击相邻格点绘制单枚图案，自动按 6 旋转规范化</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-soft hover:text-ink"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="mt-4 flex flex-col items-center">
-          <svg
-            viewBox={`0 0 ${vbSize} ${vbSize}`}
-            className="sigil-slate-bg w-full max-w-[300px] aspect-square rounded-xl border border-white/10 select-none"
-          >
-            {/* 已绘制线段 */}
-            {coords.length >= 2 &&
-              coords.slice(0, -1).map((a, idx) => {
-                const b = coords[idx + 1];
-                const [ax, ay] = coordToPx(a[0], a[1], GRID_HEX_SIZE);
-                const [bx, by] = coordToPx(b[0], b[1], GRID_HEX_SIZE);
-                return (
-                  <line
-                    key={idx}
-                    x1={cx + ax}
-                    y1={cy + ay}
-                    x2={cx + bx}
-                    y2={cy + by}
-                    stroke="#b784f7"
-                    strokeWidth={3.5}
-                    strokeLinecap="round"
-                  />
-                );
-              })}
-
-            {/* 网格点 */}
-            {GRID_POINTS.map(([q, r]) => {
-              const [px, py] = coordToPx(q, r, GRID_HEX_SIZE);
-              const last = coords[coords.length - 1];
-              const isStart = coords.length > 0 && coords[0][0] === q && coords[0][1] === r;
-              const isLast = last && last[0] === q && last[1] === r;
-              const isNextCandidate = last && isNeighbor(last, [q, r]);
-              return (
-                <g
-                  key={`${q},${r}`}
-                  className="cursor-pointer"
-                  onClick={() => handlePointClick([q, r])}
-                >
-                  <circle cx={cx + px} cy={cy + py} r={11} fill="transparent" />
-                  <circle
-                    cx={cx + px}
-                    cy={cy + py}
-                    r={isLast ? 5.5 : isStart ? 5 : isNextCandidate ? 4 : 2.8}
-                    fill={
-                      isLast
-                        ? '#f472b6'
-                        : isStart
-                          ? '#38bdf8'
-                          : isNextCandidate
-                            ? 'rgba(183, 132, 247, 0.85)'
-                            : 'rgba(203, 213, 225, 0.45)'
-                    }
-                  />
-                </g>
-              );
-            })}
-          </svg>
-
-          <div className="mt-3 w-full rounded-lg border border-border bg-surface-soft px-3 py-2 text-xs">
-            {previewResult?.ok ? (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-ink-muted">规范化角序列：</span>
-                <code className="font-mono font-semibold text-brand">{previewResult.sig}</code>
-              </div>
-            ) : (
-              <span className="text-ink-muted">已选 {coords.length} 个格点（至少连接 3 个格点）</span>
-            )}
-          </div>
-
-          {err && <p className="mt-2 text-xs text-rose-500">{err}</p>}
-        </div>
-
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setCoords((c) => c.slice(0, -1));
-                setErr('');
-              }}
-              disabled={coords.length === 0}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface-soft disabled:opacity-40"
-            >
-              撤销一步
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCoords([]);
-                setErr('');
-              }}
-              disabled={coords.length === 0}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface-soft disabled:opacity-40"
-            >
-              清空
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={!previewResult?.ok}
-            className="rounded-lg bg-brand px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-40"
-          >
-            加入私钥序列
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 export function SecretInputBox({
   value,
   onChange,
+  defaultMode = 'draw',
   allowGenerate = true,
-  allowDraw = true,
-  placeholder = '粘贴角序列（如 qaq|waaw|wqaqw|...）或 hexcasting.cn/editor 导出的图案列表，也可直接拖入凭证卡 PNG',
   onPngLoaded,
 }: SecretInputBoxProps) {
-  const [genCount, setGenCount] = useState(10);
+  const [mode, setMode] = useState<InputMode>(defaultMode);
   const [dragOver, setDragOver] = useState(false);
+  const [boardHint, setBoardHint] = useState('');
   const [pngNotice, setPngNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
-  const [drawOpen, setDrawOpen] = useState(false);
+
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const gridRef = useRef<HexStaffGridRef | null>(null);
 
-  const parsed = useMemo(() => parsePatternSecretInput(value), [value]);
+  const inspection = useMemo(() => inspectPatternSecret(value), [value]);
+  const invalidSet = useMemo(() => new Set(inspection.invalidIndices), [inspection.invalidIndices]);
 
-  const previewGlyphs = useMemo(() => {
-    if (!parsed.ok) return [];
-    return parsed.patterns.map((sig, idx) => {
-      const vocab = findVocabBySig(sig);
-      const angles = anglesFromSignature(sig) ?? [];
-      const svg = renderPatternGlyphSvg(vocab?.startDir ?? 1, angles, {
-        pxPerStep: 8.5,
-        compact: true,
-      });
-      return { sig, idx, vocab, svg };
+  const glyphs = useMemo(() => {
+    return inspection.patterns.map((sig, idx) => {
+      const valid = !invalidSet.has(idx);
+      const vocab = valid ? findVocabBySig(sig) : undefined;
+      const angles = valid ? anglesFromSignature(sig) ?? [] : [];
+      const svg = valid
+        ? renderPatternGlyphSvg(vocab?.startDir ?? 1, angles, {
+            pxPerStep: 8.2,
+            compact: true,
+          })
+        : '';
+      return { sig, idx, valid, vocab, svg };
     });
-  }, [parsed]);
+  }, [inspection.patterns, invalidSet]);
 
-  const handleGenerate = () => {
-    const picked = generateRandomPatternSecret(genCount);
+  const appendPattern = useCallback(
+    (sig: string) => {
+      const clean = sig.trim().toLowerCase();
+      if (!clean || !isValidHexAngleSequence(clean)) {
+        setBoardHint('请至少画出一段折线，且不要重复经过同一条边');
+        return;
+      }
+      setBoardHint('');
+      const next = [...inspection.patterns, clean].join('|');
+      onChange(next);
+    },
+    [inspection.patterns, onChange],
+  );
+
+  const handlePatternDrawn = useCallback(
+    (resolved: ResolvedPattern) => {
+      const sig = (resolved.pattern.signature || '').toLowerCase();
+      if (!sig) {
+        setBoardHint('单条直线无法构成笔顺，请至少画出一处转折');
+      } else {
+        appendPattern(sig);
+      }
+      // 画完一枚后清空画板，方便连续绘制下一枚
+      setTimeout(() => {
+        gridRef.current?.clearPatterns();
+      }, 120);
+    },
+    [appendPattern],
+  );
+
+  const handleRemoveAt = (idx: number) => {
+    const next = inspection.patterns.filter((_, i) => i !== idx);
+    onChange(next.join('|'));
+  };
+
+  const handleUndo = () => {
+    if (inspection.patterns.length === 0) return;
+    onChange(inspection.patterns.slice(0, -1).join('|'));
+  };
+
+  const handleRandomGenerate = () => {
+    const picked = generateRandomPatternSecret(MIN_SECRET_PATTERNS);
     onChange(picked.map((p) => p.sig).join('|'));
+    setBoardHint('');
     setPngNotice(null);
+  };
+
+  const handleRandomFill = () => {
+    const need = Math.max(1, MIN_SECRET_PATTERNS - inspection.patterns.length);
+    const pool = generateRandomPatternSecret(Math.max(8, need));
+    const additions = pool.slice(0, need).map((p) => p.sig);
+    onChange([...inspection.patterns, ...additions].join('|'));
+    setBoardHint('');
   };
 
   const handlePngFile = async (file: File) => {
@@ -288,22 +136,20 @@ export function SecretInputBox({
     if (!meta) {
       setPngNotice({
         ok: false,
-        text: '未在该 PNG 图片中检测到凭证元数据（可能不是凭证卡，或已被聊天软件压缩抹除 tEXt 块，请改用底部角序列文本粘贴）',
+        text: '无法从该图片读取图案密钥，请确认是原图凭证卡，或切换「粘贴笔顺」输入卡片底部的文字。',
       });
       return;
     }
     onChange(meta.secret);
-    setPngNotice({
-      ok: true,
-      text: `已从凭证卡 PNG 自动解析私钥序列${meta.edition ? `（${meta.edition}）` : ''}`,
-    });
+    setPngNotice({ ok: true, text: '已读取凭证卡' });
     onPngLoaded?.(meta);
   };
 
   const handleCopy = async () => {
-    if (!value.trim()) return;
+    const text = inspection.ok ? inspection.canonical : value.trim();
+    if (!text) return;
     try {
-      await navigator.clipboard.writeText(parsed.ok ? parsed.canonical : value.trim());
+      await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -311,209 +157,286 @@ export function SecretInputBox({
     }
   };
 
+  const staffSettings = useMemo(() => ({ dotsMode: 'all' as const, gridZoom: 0.85 }), []);
+
   return (
-    <div className="space-y-3">
-      {/* 拖入凭证卡 PNG 区域 */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={async (e) => {
-          e.preventDefault();
-          setDragOver(false);
-          const file = e.dataTransfer.files?.[0];
-          if (file) await handlePngFile(file);
-        }}
-        className={`flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border-2 border-dashed px-4 py-3.5 transition-colors ${
-          dragOver
-            ? 'border-brand bg-brand-soft'
-            : 'border-border bg-surface-soft/60 hover:border-brand-border'
-        }`}
-      >
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/png"
-          hidden
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (f) await handlePngFile(f);
-            e.target.value = '';
-          }}
-        />
-        <div className="flex items-center gap-3 text-sm">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
-            <FileImage className="h-4.5 w-4.5" />
-          </span>
-          <div>
-            <div className="font-medium text-ink">拖入凭证卡 PNG 自动解析</div>
-            <div className="text-xs text-ink-muted">读取本地 PNG 内嵌的 tEXt 块，私钥不会离开当前会话</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink hover:border-brand-border hover:text-brand transition-colors"
-        >
-          <Upload className="h-3.5 w-3.5" /> 选择凭证卡 PNG
-        </button>
-      </div>
-
-      {pngNotice && (
-        <div
-          className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
-            pngNotice.ok
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-              : 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
-          }`}
-        >
-          {pngNotice.ok ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-          ) : (
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          )}
-          <span>{pngNotice.text}</span>
-        </div>
-      )}
-
-      {/* 工具栏 */}
+    <div className="space-y-4">
+      {/* 模式切换 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {allowGenerate && (
-            <div className="inline-flex items-center gap-1.5">
-              <select
-                aria-label="随机图案数量"
-                value={genCount}
-                onChange={(e) => setGenCount(Number(e.target.value))}
-                className="rounded-lg border border-border bg-surface-elevated px-2 py-1.5 text-xs text-ink"
-              >
-                {[8, 9, 10, 11, 12].map((n) => (
-                  <option key={n} value={n}>
-                    {n} 枚图案
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={handleGenerate}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover transition-colors"
-              >
-                <Dices className="h-3.5 w-3.5" /> 随机生成私钥
-              </button>
-            </div>
-          )}
-
-          {allowDraw && (
-            <button
-              type="button"
-              onClick={() => setDrawOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink hover:border-brand-border hover:text-brand transition-colors"
-            >
-              <PenTool className="h-3.5 w-3.5" /> 手绘追加
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5">
+        <div className="inline-flex rounded-xl border border-border bg-surface-soft p-1 text-xs">
           <button
             type="button"
-            onClick={handleCopy}
-            disabled={!value.trim()}
-            className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-muted hover:text-ink disabled:opacity-40"
+            onClick={() => setMode('draw')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+              mode === 'draw' ? 'bg-surface-elevated text-brand shadow-xs' : 'text-ink-muted hover:text-ink'
+            }`}
           >
-            <Copy className="h-3.5 w-3.5" /> {copied ? '已复制' : '复制规范串'}
+            <PenTool className="h-3.5 w-3.5" /> 手绘画板
           </button>
-          {value && (
+          <button
+            type="button"
+            onClick={() => setMode('png')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+              mode === 'png' ? 'bg-surface-elevated text-brand shadow-xs' : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            <FileImage className="h-3.5 w-3.5" /> 凭证卡 PNG
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('paste')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+              mode === 'paste' ? 'bg-surface-elevated text-brand shadow-xs' : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            <ClipboardPaste className="h-3.5 w-3.5" /> 粘贴笔顺
+          </button>
+        </div>
+
+        {/* 快捷随机按钮（仅创建态显示） */}
+        {allowGenerate && (
+          <div className="flex items-center gap-1.5">
+            {inspection.count > 0 && inspection.count < MIN_SECRET_PATTERNS && (
+              <button
+                type="button"
+                onClick={handleRandomFill}
+                className="inline-flex items-center gap-1 rounded-lg border border-brand-border bg-brand-soft px-2.5 py-1.5 text-xs font-semibold text-brand hover:opacity-90"
+              >
+                <Dices className="h-3.5 w-3.5" /> 随机补足 8 枚
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                onChange('');
-                setPngNotice(null);
-              }}
-              className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs text-ink-muted hover:text-rose-500"
+              onClick={handleRandomGenerate}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink hover:border-brand-border hover:text-brand"
             >
-              <Trash2 className="h-3.5 w-3.5" /> 清空
+              <Dices className="h-3.5 w-3.5" /> 随机生成 8 枚
             </button>
-          )}
-        </div>
-      </div>
-
-      {/* 角序列输入框 */}
-      <textarea
-        rows={3}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
-      />
-
-      {/* 实时复杂度校验反馈 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        {value.trim() ? (
-          parsed.ok ? (
-            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" />
-              复杂度校验通过：{parsed.patterns.length} 枚合法图案（去重 {new Set(parsed.patterns).size} 枚）
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 font-medium text-rose-600 dark:text-rose-400">
-              <AlertCircle className="h-4 w-4" />
-              {parsed.error}
-            </span>
-          )
-        ) : (
-          <span className="text-ink-muted">
-            复杂度底线：长度 {MIN_SECRET_PATTERNS}–{MAX_SECRET_PATTERNS} 枚，去重 ≥ {MIN_DISTINCT_PATTERNS} 枚，仅含合法无重叠边角序列 (q/w/e/a/d)
-          </span>
+          </div>
         )}
       </div>
 
-      {/* 私钥图案可视化预览条 */}
-      {previewGlyphs.length > 0 && (
-        <div
-          className="sigil-slate-bg rounded-xl border border-white/10 p-3"
-          style={{
-            ['--hex-pat-tail' as string]: '#60d9fa',
-            ['--hex-pat-head' as string]: '#eb80f5',
-            ['--hex-pat-dot' as string]: 'rgba(226, 236, 255, 0.72)',
-            ['--hex-pat-start' as string]: '#38bdf8',
-            ['--hex-pat-glow-opacity' as string]: '0.32',
-          }}
-        >
-          <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
-            <span>私钥图案可视化预览（{previewGlyphs.length} 枚，请勿截图发群）</span>
-            <span className="font-mono">已剥离起始朝向并规范化</span>
-          </div>
-          <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2">
-            {previewGlyphs.map((g) => (
-              <div
-                key={`${g.idx}-${g.sig}`}
-                title={g.vocab ? `${g.vocab.nameZh} (${g.sig})` : g.sig}
-                className="flex flex-col items-center justify-between rounded-lg bg-white/[0.04] p-2"
+      {/* 模式 1：内联法杖画板（HexStaffGrid） */}
+      {mode === 'draw' && (
+        <div className="overflow-hidden rounded-2xl border border-border bg-slate-board">
+          <HexStaffGrid
+            ref={gridRef}
+            singlePatternMode
+            height={260}
+            settings={staffSettings}
+            onPatternDrawn={handlePatternDrawn}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/25 px-3.5 py-2 text-xs text-slate-300">
+            <span className={boardHint ? 'text-amber-300' : 'text-slate-400'}>
+              {boardHint || '按住左键拖画图案，松手自动加入下方密钥队列 · 右键平移 · 滚轮缩放'}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => gridRef.current?.resetPanAndZoom()}
+                className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-[11px] text-slate-200 hover:bg-white/10"
               >
-                <div
-                  className="flex h-11 w-full items-center justify-center [&>svg]:max-h-full [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:w-auto"
-                  dangerouslySetInnerHTML={{ __html: g.svg }}
-                />
-                <span className="mt-1 w-full truncate text-center font-mono text-[10px] text-slate-300">
-                  {g.sig}
-                </span>
-              </div>
-            ))}
+                <Crosshair className="h-3 w-3" /> 重置视角
+              </button>
+              <button
+                type="button"
+                disabled={inspection.count === 0}
+                onClick={handleUndo}
+                className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-[11px] text-slate-200 hover:bg-white/10 disabled:opacity-40"
+              >
+                <Undo2 className="h-3 w-3" /> 撤销上一枚
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      <HandDrawPatternModal
-        open={drawOpen}
-        onClose={() => setDrawOpen(false)}
-        onAddPattern={(sig) => {
-          const cur = value.trim();
-          onChange(cur ? `${cur}|${sig}` : sig);
-        }}
-      />
+      {/* 模式 2：凭证卡 PNG 拖放 */}
+      {mode === 'png' && (
+        <div className="space-y-2.5">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={async (e) => {
+              e.preventDefault();
+              setDragOver(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file) await handlePngFile(file);
+            }}
+            className={`flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors ${
+              dragOver
+                ? 'border-brand bg-brand-soft'
+                : 'border-border bg-surface-soft/50 hover:border-brand-border'
+            }`}
+          >
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png"
+              hidden
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f) await handlePngFile(f);
+                e.target.value = '';
+              }}
+            />
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <FileImage className="h-5 w-5" />
+            </span>
+            <div className="space-y-1">
+              <div className="text-sm font-semibold text-ink">拖入凭证卡 PNG</div>
+              <div className="text-xs text-ink-muted">图片仅在本地解析，不会上传到服务器</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink hover:border-brand-border hover:text-brand"
+            >
+              <Upload className="h-3.5 w-3.5" /> 选择文件
+            </button>
+          </div>
+
+          {pngNotice && (
+            <div
+              className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs ${
+                pngNotice.ok
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  : 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+              }`}
+            >
+              {pngNotice.ok ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              ) : (
+                <AlertCircle className="h-4 w-4 shrink-0" />
+              )}
+              <span>{pngNotice.text}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 模式 3：粘贴笔顺文本 */}
+      {mode === 'paste' && (
+        <textarea
+          rows={3}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="粘贴 8 个及以上笔顺（如 qaq|waaw|wqaqw|... 或从 hexcasting.cn/editor 复制的图案列表）"
+          className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+        />
+      )}
+
+      {/* 密钥队列状态栏 + 可视化图案条 */}
+      <div className="rounded-2xl border border-border bg-surface-soft/50 p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 tabular-nums">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold border ${
+                inspection.count >= MIN_SECRET_PATTERNS
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  : 'border-border bg-surface-elevated text-ink-muted'
+              }`}
+            >
+              数量 {inspection.count} / ≥{MIN_SECRET_PATTERNS}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold border ${
+                inspection.uniqueCount >= MIN_DISTINCT_PATTERNS
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  : 'border-border bg-surface-elevated text-ink-muted'
+              }`}
+            >
+              不同图案 {inspection.uniqueCount} / ≥{MIN_DISTINCT_PATTERNS}
+            </span>
+            {inspection.ok && (
+              <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="h-3.5 w-3.5" /> 可用
+              </span>
+            )}
+          </div>
+
+          {inspection.count > 0 && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-ink-muted hover:text-ink"
+              >
+                <Copy className="h-3 w-3" /> {copied ? '已复制' : '复制笔顺'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange('');
+                  setPngNotice(null);
+                  setBoardHint('');
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-ink-muted hover:text-rose-500"
+              >
+                <Trash2 className="h-3 w-3" /> 清空
+              </button>
+            </div>
+          )}
+        </div>
+
+        {inspection.invalidIndices.length > 0 && inspection.error && (
+          <div className="flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>{inspection.error}</span>
+          </div>
+        )}
+
+        {glyphs.length > 0 ? (
+          <div
+            className="sigil-slate-bg rounded-xl border border-white/10 p-2.5"
+            style={{
+              ['--hex-pat-tail' as string]: '#60d9fa',
+              ['--hex-pat-head' as string]: '#eb80f5',
+              ['--hex-pat-dot' as string]: 'rgba(226, 236, 255, 0.72)',
+              ['--hex-pat-start' as string]: '#38bdf8',
+              ['--hex-pat-glow-opacity' as string]: '0.32',
+            }}
+          >
+            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5">
+              {glyphs.map((g) => (
+                <div
+                  key={`${g.idx}-${g.sig}`}
+                  title={g.vocab ? `${g.vocab.nameZh} (${g.sig})` : g.sig}
+                  className={`group relative flex flex-col items-center justify-between rounded-lg p-1.5 ${
+                    g.valid ? 'bg-white/[0.05]' : 'bg-rose-500/20 border border-rose-400/50'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveAt(g.idx)}
+                    aria-label={`移除第 ${g.idx + 1} 个图案`}
+                    className="absolute right-1 top-1 hidden group-hover:flex h-4 w-4 items-center justify-center rounded-full bg-black/70 text-slate-200 hover:bg-rose-500"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                  <div className="flex h-10 w-full items-center justify-center [&>svg]:max-h-full [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:w-auto">
+                    {g.valid ? (
+                      <div dangerouslySetInnerHTML={{ __html: g.svg }} />
+                    ) : (
+                      <span className="text-[10px] text-rose-200">无效</span>
+                    )}
+                  </div>
+                  <span className="mt-0.5 w-full truncate text-center font-mono text-[10px] text-slate-300">
+                    {g.sig}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="py-4 text-center text-xs text-ink-faint">
+            还没有图案 —— 在上方画板画出 8 个及以上图案，或点击「随机生成 8 枚」
+          </div>
+        )}
+      </div>
     </div>
   );
 }
