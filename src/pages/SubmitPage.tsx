@@ -13,18 +13,11 @@ import {
   FileCode2,
   FileText,
   Loader2,
-  Plus,
   Save,
   ShieldCheck,
-  Trash2,
   Upload,
 } from 'lucide-react';
-import {
-  REVIEW_STATUS_LABELS,
-  ROLE_LABELS,
-  type AddonItem,
-  type EnvManifest,
-} from '../shared/types';
+import { REVIEW_STATUS_LABELS, ROLE_LABELS } from '../shared/types';
 import { parsePatternSecretInput } from '../shared/patternAuth';
 import { previewPatternSecret, saveMyEntry } from '../lib/api';
 import { generateCredentialCardPng } from '../lib/credentialCard';
@@ -34,22 +27,6 @@ import { SecretInputBox } from '../components/SecretInputBox';
 import { SigilMatrix } from '../components/SigilMatrix';
 import { TurnstileWidget } from '../components/TurnstileWidget';
 import { HexMarkdownPreview } from '../components/HexMarkdownPreview';
-
-const DEFAULT_ENV: EnvManifest = {
-  is_vanilla: true,
-  mc_version: '1.20.1',
-  loader: 'Fabric',
-  hex_version: '0.11.4',
-  addons: [],
-  notes: '',
-};
-
-const EMPTY_ADDON: AddonItem = {
-  name: '',
-  version: '',
-  release_url: '',
-  release_date: '',
-};
 
 export function SubmitPage() {
   const {
@@ -91,7 +68,6 @@ export function SubmitPage() {
   const [spellPreview, setSpellPreview] = useState(false);
   const [spellDragOver, setSpellDragOver] = useState(false);
 
-  const [envManifest, setEnvManifest] = useState<EnvManifest>(DEFAULT_ENV);
   const [submitToken, setSubmitToken] = useState('');
   const [submitReset, setSubmitReset] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -107,7 +83,6 @@ export function SubmitPage() {
       setDocMarkdown(myEntry.doc_markdown);
       setSpellCode(myEntry.spell_code || '');
       setSpellFilename(myEntry.spell_filename || '');
-      setEnvManifest(myEntry.env_manifest);
     }
   }, [myEntry]);
 
@@ -227,7 +202,6 @@ export function SubmitPage() {
         doc_markdown: docMarkdown,
         spell_code: spellCode,
         spell_filename: spellFilename,
-        env_manifest: envManifest,
         turnstile_token: submitToken || undefined,
       });
       setBoundSession(secret, res.identity);
@@ -235,10 +209,7 @@ export function SubmitPage() {
       setSubmitReset((n) => n + 1);
       setSaveMsg({
         ok: true,
-        text:
-          res.entry.review_status === 'approved'
-            ? '作品已保存！请记得下载凭证卡 PNG，截稿前可随时重新上传修改。'
-            : '作品已保存，含附属清单等待审核。请记得下载凭证卡 PNG。',
+        text: '作品已保存！请记得下载凭证卡 PNG，截稿前可随时重新上传修改。',
       });
       void refreshConfig();
     } catch (err) {
@@ -250,28 +221,6 @@ export function SubmitPage() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const updateAddon = (idx: number, patch: Partial<AddonItem>) => {
-    setEnvManifest((prev) => ({
-      ...prev,
-      addons: prev.addons.map((item, i) => (i === idx ? { ...item, ...patch } : item)),
-    }));
-  };
-
-  const addAddonRow = () => {
-    setEnvManifest((prev) => ({
-      ...prev,
-      is_vanilla: false,
-      addons: [...prev.addons, { ...EMPTY_ADDON }],
-    }));
-  };
-
-  const removeAddonRow = (idx: number) => {
-    setEnvManifest((prev) => ({
-      ...prev,
-      addons: prev.addons.filter((_, i) => i !== idx),
-    }));
   };
 
   const isLocked = phase === 'VOTING' || phase === 'ARCHIVED';
@@ -444,7 +393,7 @@ export function SubmitPage() {
               </div>
             )}
 
-            {/* 1. 作品名与运行环境 */}
+            {/* 1. 作品名称 */}
             <div className="rounded-2xl border border-border bg-surface-elevated p-5 space-y-4">
               <div className="grid gap-4">
                 <div>
@@ -477,144 +426,6 @@ export function SubmitPage() {
                     className="w-full rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-ink focus:border-brand focus:outline-none disabled:opacity-60"
                   />
                 </div>
-              </div>
-
-              <div className="pt-4 border-t border-border space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-ink">运行环境</span>
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer">
-                    <input
-                      type="checkbox"
-                      disabled={isLocked}
-                      checked={envManifest.is_vanilla}
-                      onChange={(e) =>
-                        setEnvManifest((prev) => ({
-                          ...prev,
-                          is_vanilla: e.target.checked,
-                          addons: e.target.checked
-                            ? []
-                            : prev.addons.length
-                              ? prev.addons
-                              : [{ ...EMPTY_ADDON }],
-                        }))
-                      }
-                      className="h-4 w-4 accent-brand"
-                    />
-                    纯原版 Hex Casting
-                  </label>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="block text-[11px] text-ink-muted mb-1">MC 版本 *</label>
-                    <input
-                      type="text"
-                      required
-                      disabled={isLocked}
-                      value={envManifest.mc_version}
-                      onChange={(e) => setEnvManifest({ ...envManifest, mc_version: e.target.value })}
-                      className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-ink"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-ink-muted mb-1">加载器 *</label>
-                    <select
-                      disabled={isLocked}
-                      value={envManifest.loader}
-                      onChange={(e) =>
-                        setEnvManifest({ ...envManifest, loader: e.target.value as EnvManifest['loader'] })
-                      }
-                      className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-ink"
-                    >
-                      {(['Fabric', 'Forge', 'Both', 'Quilt', 'NeoForge', 'Other'] as const).map((l) => (
-                        <option key={l} value={l}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-ink-muted mb-1">Hex Casting 版本</label>
-                    <input
-                      type="text"
-                      disabled={isLocked}
-                      value={envManifest.hex_version}
-                      onChange={(e) => setEnvManifest({ ...envManifest, hex_version: e.target.value })}
-                      className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-ink"
-                    />
-                  </div>
-                </div>
-
-                {!envManifest.is_vanilla && (
-                  <div className="space-y-2.5 pt-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] text-ink-muted">
-                        附属发布截止日：{rules?.addon_cutoff_date || '2026-12-31'}
-                      </span>
-                      {!isLocked && (
-                        <button
-                          type="button"
-                          onClick={addAddonRow}
-                          className="inline-flex items-center gap-1 rounded-lg border border-brand-border bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand"
-                        >
-                          <Plus className="h-3.5 w-3.5" /> 添加附属
-                        </button>
-                      )}
-                    </div>
-
-                    {envManifest.addons.map((addon, idx) => (
-                      <div
-                        key={idx}
-                        className="grid gap-2 sm:grid-cols-[1.2fr_0.8fr_1.6fr_0.9fr_auto] items-center rounded-xl border border-border bg-surface-soft/50 p-2.5"
-                      >
-                        <input
-                          type="text"
-                          required
-                          disabled={isLocked}
-                          value={addon.name}
-                          onChange={(e) => updateAddon(idx, { name: e.target.value })}
-                          placeholder="附属名称"
-                          className="rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs text-ink"
-                        />
-                        <input
-                          type="text"
-                          required
-                          disabled={isLocked}
-                          value={addon.version}
-                          onChange={(e) => updateAddon(idx, { version: e.target.value })}
-                          placeholder="版本号"
-                          className="rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs text-ink"
-                        />
-                        <input
-                          type="url"
-                          required
-                          disabled={isLocked}
-                          value={addon.release_url}
-                          onChange={(e) => updateAddon(idx, { release_url: e.target.value })}
-                          placeholder="发布页链接 (Modrinth / CF / GitHub)"
-                          className="rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs text-ink"
-                        />
-                        <input
-                          type="date"
-                          disabled={isLocked}
-                          value={addon.release_date}
-                          onChange={(e) => updateAddon(idx, { release_date: e.target.value })}
-                          className="rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs text-ink"
-                        />
-                        {!isLocked && (
-                          <button
-                            type="button"
-                            onClick={() => removeAddonRow(idx)}
-                            className="rounded-lg p-1.5 text-ink-muted hover:text-rose-500"
-                            aria-label="删除"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
 
@@ -668,7 +479,7 @@ export function SubmitPage() {
                       <button
                         type="button"
                         onClick={() => mdFileRef.current?.click()}
-                        className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover"
+                        className="inline-flex items-center gap-1 rounded-lg border border-brand-border bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white transition-colors"
                       >
                         <Upload className="h-3.5 w-3.5" /> 上传 .md
                       </button>
@@ -755,7 +566,7 @@ export function SubmitPage() {
                       <button
                         type="button"
                         onClick={() => spellFileRef.current?.click()}
-                        className="inline-flex items-center gap-1 rounded-lg border border-brand-border bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand hover:opacity-90"
+                        className="inline-flex items-center gap-1 rounded-lg border border-brand-border bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white transition-colors"
                       >
                         <Upload className="h-3.5 w-3.5" /> 上传 .txt / .hexparse
                       </button>

@@ -252,7 +252,7 @@ export function AdminPage() {
         {(
           [
             { k: 'phase', label: '阶段切换与规则口径' },
-            { k: 'entries', label: `作品与附属审核 (${overview?.entries.length ?? 0})` },
+            { k: 'entries', label: `作品管理 (${overview?.entries.length ?? 0})` },
             { k: 'identities', label: `特邀评委与身份 (${overview?.identities.length ?? 0})` },
             { k: 'export', label: '归档 Markdown 导出' },
           ] as const
@@ -582,37 +582,13 @@ export function AdminPage() {
                       </span>
                     </div>
                     <div className="mt-1 text-xs text-ink-muted">
-                      作者：{entry.author_nickname} · MC {entry.env_manifest.mc_version} ({entry.env_manifest.loader}) ·{' '}
-                      {entry.env_manifest.is_vanilla
-                        ? '纯原版'
-                        : `含 ${entry.env_manifest.addons.length} 个附属`}{' '}
-                      · 评议 {entry.review_count} 票
+                      作者：{entry.author_nickname} · 评议 {entry.review_count} 票
                       {entry.score_breakdown?.final_score != null && (
                         <> · 当前加权分 <strong className="text-brand">{entry.score_breakdown.final_score.toFixed(2)}</strong></>
                       )}
                     </div>
                   </div>
                 </div>
-
-                {!entry.env_manifest.is_vanilla && entry.env_manifest.addons.length > 0 && (
-                  <div className="rounded-xl border border-border bg-surface-soft/50 p-3 text-xs space-y-1">
-                    {entry.env_manifest.addons.map((a, idx) => (
-                      <div key={idx} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span className="font-semibold text-ink">{a.name}</span>
-                        <code className="font-mono text-ink-muted">{a.version}</code>
-                        <span className="text-ink-muted">发布日：{a.release_date || '未填'}</span>
-                        <a
-                          href={a.release_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-brand hover:underline truncate max-w-xs"
-                        >
-                          {a.release_url}
-                        </a>
-                      </div>
-                    ))}
-                  </div>
-                )}
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <input

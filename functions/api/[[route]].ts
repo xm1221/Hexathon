@@ -320,16 +320,16 @@ app.post('/auth/unlock', async (c) => {
 const SubmitEntrySchema = z.object({
   secret: z.string().min(1),
   nickname: z.string().trim().max(48, '昵称不超过 48 字').optional().default(''),
-  title: z.string().trim().min(2, '作品标题至少 2 个字').max(100, '作品标题不超过 100 字'),
-  summary: z.string().trim().max(260, '一句话简介不超过 260 字').optional().default(''),
+  title: z.string().trim().min(1, '请填写作品名称').max(100, '作品名称不超过 100 字'),
+  summary: z.string().trim().max(260, '简介不超过 260 字').optional().default(''),
   doc_markdown: z
     .string()
     .trim()
-    .min(10, '讲解文档至少 10 字')
+    .min(1, '请上传或填写讲解文档')
     .max(120_000, '文档超出 120,000 字符上限'),
   spell_code: z.string().max(120_000, '法术文件超出 120,000 字符上限').optional().default(''),
   spell_filename: z.string().trim().max(120).optional().default(''),
-  env_manifest: EnvManifestSchema,
+  env_manifest: EnvManifestSchema.optional(),
   turnstile_token: z.string().optional(),
 });
 
@@ -394,24 +394,29 @@ app.put('/entries/mine', async (c) => {
   }
 
   const { title, summary, doc_markdown, spell_code, spell_filename, env_manifest } = parsed.data;
-  const manifestJson = JSON.stringify(env_manifest);
-  const nextReviewStatus: ReviewStatus = env_manifest.is_vanilla ? 'approved' : 'pending';
+  const manifestJson = JSON.stringify(
+    env_manifest || {
+      is_vanilla: true,
+      mc_version: '1.20.1',
+      loader: 'Fabric',
+      hex_version: '0.11.4',
+      addons: [],
+      notes: '',
+    },
+  );
+  const nextReviewStatus: ReviewStatus = 'approved';
   const nowIso = new Date().toISOString();
 
   const existing = await c.env.DB.prepare(
-    'SELECT id, review_status, env_manifest FROM entries WHERE identity_id = ?',
+    'SELECT id, review_status FROM entries WHERE identity_id = ?',
   )
     .bind(identityRow.id)
-    .first<{ id: number; review_status: ReviewStatus; env_manifest: string }>();
+    .first<{ id: number; review_status: ReviewStatus }>();
 
   let entryId: number;
   if (existing) {
     const finalStatus: ReviewStatus =
-      env_manifest.is_vanilla
-        ? 'approved'
-        : existing.env_manifest === manifestJson && existing.review_status === 'approved'
-          ? 'approved'
-          : 'pending';
+      existing.review_status === 'rejected_addon_timeout' ? 'pending' : 'approved';
 
     await c.env.DB.prepare(
       `UPDATE entries
@@ -1343,7 +1348,7 @@ app.get('/admin/export', async (c) => {
     const spellAppendix = e.spell_code?.trim()
       ? `\n\n## 附：法术源码${e.spell_filename ? `（${e.spell_filename}）` : ''}\n\n\`\`\`hex\n${e.spell_code.trim()}\n\`\`\`\n`
       : '';
-    const content = `${frontmatter}\n\n> ${rules.edition}（主题：${rules.theme}）收录作品${b?.rank ? ` · 第 ${b.rank} 名` : ''}\n>\n${envLines}\n\n${e.doc_markdown.trim()}${spellAppendix}\n`;
+    const content = `${frontmatter}\n\n> ${rules.edition}（主题：${rules.theme}）收录作品${b?.rank ? ` · 第 ${b.rank} 名` : ''}\n\n${e.doc_markdown.trim()}${spellAppendix}\n`;
     return {
       id: e.id,
       slug,

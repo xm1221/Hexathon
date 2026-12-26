@@ -124,7 +124,7 @@ export function saveMyEntry(payload: {
   doc_markdown: string;
   spell_code?: string;
   spell_filename?: string;
-  env_manifest: EnvManifest;
+  env_manifest?: EnvManifest;
   turnstile_token?: string;
 }): Promise<{ ok: true; role: UserRole; identity: PublicIdentity; entry: MyEntryPayload }> {
   return requestJson('/api/entries/mine', {

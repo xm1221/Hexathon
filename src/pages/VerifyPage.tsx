@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -26,6 +26,12 @@ export function VerifyPage() {
   const { config, secret: sessionSecret } = useSession();
   const [inputSecret, setInputSecret] = useState(sessionSecret || '');
   const [token, setToken] = useState('');
+
+  useEffect(() => {
+    if (sessionSecret && !inputSecret) {
+      setInputSecret(sessionSecret);
+    }
+  }, [sessionSecret, inputSecret]);
   const [resetSignal, setResetSignal] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

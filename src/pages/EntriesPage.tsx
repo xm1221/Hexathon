@@ -18,7 +18,6 @@ import { SigilMatrix } from '../components/SigilMatrix';
 
 export function EntriesPage() {
   const { secret, config } = useSession();
-  const [filter, setFilter] = useState<'all' | 'vanilla' | 'addon'>('all');
   const [q, setQ] = useState('');
   const [phase, setPhase] = useState<ContestPhase>(config?.phase ?? 'PREP');
   const [entries, setEntries] = useState<PublicEntrySummary[]>([]);
@@ -30,7 +29,7 @@ export function EntriesPage() {
     setLoading(true);
     setError('');
     const timer = setTimeout(() => {
-      fetchEntries({ filter, q: q.trim() }, secret || undefined)
+      fetchEntries({ q: q.trim() }, secret || undefined)
         .then((res) => {
           if (!alive) return;
           setPhase(res.phase);
@@ -48,7 +47,7 @@ export function EntriesPage() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [filter, q, secret]);
+  }, [q, secret]);
 
   const subtitle =
     phase === 'SUBMISSION'
@@ -69,40 +68,15 @@ export function EntriesPage() {
           <p className="mt-1 text-xs text-ink-muted">{subtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex rounded-xl border border-border bg-surface-elevated p-1 text-xs">
-            {(
-              [
-                { k: 'all', label: '全部' },
-                { k: 'vanilla', label: '纯原版' },
-                { k: 'addon', label: '含附属' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.k}
-                type="button"
-                onClick={() => setFilter(tab.k)}
-                className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${
-                  filter === tab.k
-                    ? 'bg-brand-soft text-brand'
-                    : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="搜索标题、作者或附属"
-              className="w-52 rounded-xl border border-border bg-surface-elevated pl-9 pr-3 py-2 text-xs text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
-            />
-          </div>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="搜索标题或作者"
+            className="w-56 rounded-xl border border-border bg-surface-elevated pl-9 pr-3 py-2 text-xs text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+          />
         </div>
       </div>
 
@@ -159,17 +133,6 @@ export function EntriesPage() {
                           #{rank}
                         </span>
                       )}
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
-                          entry.env_manifest.is_vanilla
-                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                            : 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300'
-                        }`}
-                      >
-                        {entry.env_manifest.is_vanilla
-                          ? '纯原版'
-                          : `${entry.env_manifest.addons.length} 附属`}
-                      </span>
                       {entry.review_status !== 'approved' && (
                         <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                           {REVIEW_STATUS_LABELS[entry.review_status]}

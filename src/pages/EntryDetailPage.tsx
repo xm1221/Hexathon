@@ -7,7 +7,6 @@ import {
   Code2,
   Copy,
   Download,
-  ExternalLink,
   EyeOff,
   FileCode2,
   KeyRound,
@@ -249,17 +248,6 @@ export function EntryDetailPage() {
                   <Trophy className="h-3.5 w-3.5" /> #{breakdown.rank} · {breakdown.final_score?.toFixed(2)} 分
                 </span>
               )}
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
-                  entry.env_manifest.is_vanilla
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                    : 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300'
-                }`}
-              >
-                {entry.env_manifest.is_vanilla
-                  ? '纯原版'
-                  : `${entry.env_manifest.addons.length} 个附属`}
-              </span>
               {entry.review_status !== 'approved' && (
                 <span className="rounded-full border border-border bg-surface-soft px-2.5 py-0.5 text-xs text-ink-muted">
                   {REVIEW_STATUS_LABELS[entry.review_status]}
@@ -276,10 +264,6 @@ export function EntryDetailPage() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted pt-1">
               <span>
                 <strong className="text-ink">{entry.author_nickname}</strong> · {ROLE_LABELS[entry.author_role]}
-              </span>
-              <span>
-                MC {entry.env_manifest.mc_version} · {entry.env_manifest.loader}
-                {entry.env_manifest.hex_version ? ` · Hex ${entry.env_manifest.hex_version}` : ''}
               </span>
               {(phase === 'VOTING' || phase === 'ARCHIVED') && (
                 <span className="inline-flex items-center gap-1 tabular-nums">
@@ -300,40 +284,6 @@ export function EntryDetailPage() {
         </div>
 
         <SigilMatrix sigilHex={entry.public_sigil_32} />
-
-        {!entry.env_manifest.is_vanilla && entry.env_manifest.addons.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-border bg-surface-soft/50 p-3.5">
-            <table className="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr className="border-b border-border text-ink-muted">
-                  <th className="py-1.5 pr-4 font-semibold">附属</th>
-                  <th className="py-1.5 pr-4 font-semibold">版本</th>
-                  <th className="py-1.5 pr-4 font-semibold">发布日期</th>
-                  <th className="py-1.5 font-semibold">链接</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {entry.env_manifest.addons.map((a, idx) => (
-                  <tr key={idx}>
-                    <td className="py-1.5 pr-4 font-medium text-ink">{a.name}</td>
-                    <td className="py-1.5 pr-4 font-mono text-ink-muted">{a.version}</td>
-                    <td className="py-1.5 pr-4 text-ink-muted">{a.release_date || '—'}</td>
-                    <td className="py-1.5">
-                      <a
-                        href={a.release_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-brand hover:underline"
-                      >
-                        发布页 <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </header>
 
       {/* 正文 */}

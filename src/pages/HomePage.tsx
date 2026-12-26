@@ -5,7 +5,6 @@ import {
   Award,
   CalendarClock,
   CheckCircle2,
-  ExternalLink,
   Sparkles,
 } from 'lucide-react';
 import {
@@ -43,17 +42,6 @@ const PHASE_STEPS: Record<ContestPhase, string> = {
   VOTING: '公开正文，绑定 QQ 号后参与评议',
   ARCHIVED: '揭榜领奖，佳作收录至 hexcasting.cn',
 };
-
-const EDITOR_DEMO_MD = `\`\`\`hex
-hexcasting:get_caster
-hexcasting:entity_pos/eye
-hexcasting:get_entity_look
-Numerical Reflection: 4
-hexcasting:mul
-hexcasting:add
-\`\`\`
-
-行内图案 :pat[hexcasting:raycast] 与 Iota :iota[vec_0_64_0] 直接渲染，无需截图拼图。`;
 
 export function HomePage() {
   const { config } = useSession();
@@ -236,9 +224,6 @@ export function HomePage() {
                 进入评议期后，在作品页获取绑定码并在主群发送 <code className="rounded bg-surface-soft px-1.5 py-0.5 font-mono text-xs text-ink">{rules?.bot_mention_hint || '@小羊毛团 /绑定'} &lt;绑定码&gt;</code> 绑定 QQ 号即可打分。
               </li>
               <li>
-                投稿时需填写运行环境（纯原版或附属版本与链接）。附属模组须发布于 <strong className="text-ink">{rules?.addon_cutoff_date || '2026-12-31'}</strong> 及之前。
-              </li>
-              <li>
                 群内可使用 <code className="font-mono text-xs text-ink">/比赛</code>、<code className="font-mono text-xs text-ink">/随机作品</code>、<code className="font-mono text-xs text-ink">/榜单</code> 查询赛况。
               </li>
             </ol>
@@ -279,24 +264,6 @@ export function HomePage() {
           </div>
         </section>
       )}
-
-      {/* 编辑器渲染示例 */}
-      <section className="rounded-2xl border border-border bg-surface-elevated p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-ink">支持原生咒法排版</h2>
-          <a
-            href={rules?.editor_url || 'https://hexcasting.cn/editor/'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
-          >
-            前往 hexcasting.cn/editor 试写 <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        </div>
-        <div className="rounded-xl border border-border bg-surface/60 p-4">
-          <HexMarkdownPreview markdown={EDITOR_DEMO_MD} />
-        </div>
-      </section>
     </div>
   );
 }

@@ -288,15 +288,6 @@ export function SigilMatrix({ sigilHex, compact = false, className = '', label }
           </g>
         ))}
       </svg>
-
-      {!compact && (
-        <div className="mt-2 flex w-full items-center justify-between text-[11px] text-slate-400">
-          <span>公开印记</span>
-          <span className="font-mono opacity-75">
-            {sigilHex.slice(0, 12)}…{sigilHex.slice(-6)}
-          </span>
-        </div>
-      )}
     </div>
   );
 }
